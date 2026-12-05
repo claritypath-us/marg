@@ -1,13 +1,13 @@
-# marga vs margAI - Complete Comparison
+# marg vs margAI - Complete Comparison
 
 ## Philosophy
 
 **margAI (full)**: A framework for building LLM gateways  
-**marga**: A library for routing LLM requests
+**marg**: A library for routing LLM requests
 
 ## The Numbers
 
-| Metric | margAI (full) | marga | Reduction |
+| Metric | margAI (full) | marg | Reduction |
 |--------|---------------|-------|-----------|
 | **Total lines** | 10,389 | 509 | **95% smaller** |
 | **Core files** | 35 | 5 | 86% fewer |
@@ -99,10 +99,10 @@ def rag(ctx, tag):
 # What is quantum computing?
 ```
 
-### marga - Simple
+### marg - Simple
 
 ```python
-from marga import Proxy
+from marg import Proxy
 
 proxy = Proxy(backends={"openai": {"base_url": "...", "api_key": "sk-..."}})
 
@@ -128,7 +128,7 @@ def add_rag(ctx):
 - Packs discovery: ~30ms
 - FastAPI/Pydantic: ~200ms
 
-**marga - 240ms:**
+**marg - 240ms:**
 - FastAPI/Pydantic: ~200ms (can't avoid)
 - Core logic: ~40ms
 
@@ -140,7 +140,7 @@ def add_rag(ctx):
 - Route tracing: ~1-2ms (when enabled)
 - **Total overhead: ~4-10ms**
 
-**marga:**
+**marg:**
 - Hook execution: ~0.5-1ms
 - Routing decision: ~0.1-0.5ms
 - **Total overhead: ~1-2ms**
@@ -155,7 +155,7 @@ def add_rag(ctx):
 - You want complex config layering
 - You're building a product, not a library
 
-### When to use marga ✓
+### When to use marg ✓
 
 - You want transparent LLM proxy
 - Speed matters (serverless, high-volume)
@@ -186,10 +186,10 @@ def route_fast(ctx, tag):
     return ctx.route_to("local/llama")
 ```
 
-### After (marga):
+### After (marg):
 
 ```python
-from marga import Proxy
+from marg import Proxy
 
 proxy = Proxy(backends={"local": {"base_url": "http://127.0.0.1:8080/v1", "models": ["llama"]}})
 
@@ -219,9 +219,9 @@ margAI/
 └── ... 15+ more files
 ```
 
-### marga:
+### marg:
 ```
-marga/
+marg/
 ├── __init__.py (14 lines - exports 4 symbols)
 ├── proxy.py (208 lines)
 ├── router.py (125 lines)
@@ -242,7 +242,7 @@ dependencies = [
 ]
 ```
 
-### marga:
+### marg:
 ```toml
 dependencies = [
     "fastapi>=0.100.0",
@@ -258,16 +258,16 @@ No `python-multipart` (don't need forms), relaxed version requirements.
 ### Your Homelab Scenario
 
 **What you need:**
-1. Any homelab service sends request → marga
-2. marga routes based on usage (least-used backend)
+1. Any homelab service sends request → marg
+2. marg routes based on usage (least-used backend)
 3. Optionally inject RAG context
 4. Forward to actual LLM (local or OpenAI)
 5. Return response
 
-**marga implementation:**
+**marg implementation:**
 
 ```python
-from marga import Proxy
+from marg import Proxy
 
 proxy = Proxy(
     backends={
@@ -308,7 +308,7 @@ proxy.serve(host="127.0.0.1", port=8010)
 
 **margAI is bloated for your needs.** You were carrying 10,000 lines when you needed 500.
 
-**marga** gives you exactly what you asked for:
+**marg** gives you exactly what you asked for:
 1. ✅ Router (usage-based)
 2. ✅ Before/after hooks (RAG, prompt injection)
 3. ✅ OpenAI-compatible API

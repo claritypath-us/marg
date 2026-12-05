@@ -1,7 +1,7 @@
 """Backend table, routing decisions, and usage accounting.
 
 The :class:`Router` owns three things: the configured backends, the
-:class:`~marga.store.UsageStore` they are billed against, and the strategy
+:class:`~marg.store.UsageStore` they are billed against, and the strategy
 that picks a target. It exposes :meth:`Router.candidates` - an ordered
 failover list - so the proxy can move a request to the next backend when one
 is down, over quota, or simply slow.
@@ -39,13 +39,13 @@ class Backend:
             a local llama.cpp server. Prefer :attr:`api_key_secret` so the key
             is read from the vault instead of being stored inline.
         api_key_secret: Vault key name (``"KEY_OPENAI"``) resolved lazily by
-            :meth:`marga.proxy.Proxy.resolve_secrets`.
+            :meth:`marg.proxy.Proxy.resolve_secrets`.
         api_key_env: Environment variable holding the key; the fallback for
             CI or local runs without vault access.
         models: Model ids this backend serves. Empty means "any model id is
             accepted and passed through", which suits model gateways.
         cost_per_1k_tokens: Blended USD price per 1000 tokens, used for cost
-            accounting and the :func:`~marga.strategies.cheapest` strategy.
+            accounting and the :func:`~marg.strategies.cheapest` strategy.
         headers: Extra HTTP headers sent upstream (provider-specific auth).
         enabled: Disabled backends are skipped by every strategy.
         context: Credential scope. ``"inherit"`` (the default) makes the
@@ -113,7 +113,7 @@ class Backend:
 class Router:
     """Turns a request context into an ordered list of backend targets.
 
-    The default strategy is :class:`~marga.strategies.LeastUsed`. Register
+    The default strategy is :class:`~marg.strategies.LeastUsed`. Register
     another with :meth:`set_router`, passing either a strategy object or a
     plain function that returns ``"backend/model"``.
 

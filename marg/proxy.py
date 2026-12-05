@@ -3,7 +3,7 @@
 ``Proxy`` ties the pieces together and is the only class most applications
 touch. Declare backends, decorate the behaviour you want, serve:
 
-    from marga import Proxy, round_robin
+    from marg import Proxy, round_robin
 
     proxy = Proxy(backends={
         "groq": {
@@ -74,7 +74,7 @@ from .contexts import (
 from .errors import (
     AllBackendsFailedError,
     BackendFailedError,
-    MargaError,
+    MargError,
     NoBackendsForContextError,
     VaultNotConfiguredError,
     error_detail,
@@ -107,7 +107,7 @@ from .store import InMemoryStore, ScopedStore, UsageStore, usage_key
 from .transport import Transport, feed_sse, usage_tokens
 from .vault import VaultClient
 
-logger = logging.getLogger("marga")
+logger = logging.getLogger("marg")
 
 _BACKEND_HEADERS = {"Cache-Control": "no-cache", "Connection": "keep-alive"}
 
@@ -136,7 +136,7 @@ class Proxy:
             per-context views built by :meth:`router_for` instead.
         contexts: Resolver mapping API keys to contexts.
         default_context: Context served when no key is presented.
-        hooks: The :class:`~marga.hooks.HookManager` holding before/after/error hooks.
+        hooks: The :class:`~marg.hooks.HookManager` holding before/after/error hooks.
         transport: HTTP transport used to reach backends.
         vault: Vault client; created from the environment on first need.
         vault_context: Vault context used by the default context.
@@ -152,7 +152,7 @@ class Proxy:
         vault: VaultClient | None = None,
         vault_context: str | None = None,
         transport: Transport | None = None,
-        name: str = "marga",
+        name: str = "marg",
         contexts: Mapping[str, Any] | ContextResolver | None = None,
         default_context: str | None = None,
     ) -> None:
@@ -172,10 +172,10 @@ class Proxy:
                 omitted, one is created from ``VAULT_URL``/``VAULT_TOKEN`` on
                 first need.
             vault_context: Vault context for the default context; defaults to
-                ``MARGA_VAULT_CONTEXT`` or ``"marga"``.
+                ``MARG_VAULT_CONTEXT`` or ``"marg"``.
             transport: Custom transport (tests, or a runtime-specific client).
             name: Application name.
-            contexts: Either a :class:`~marga.contexts.ContextResolver` or a
+            contexts: Either a :class:`~marg.contexts.ContextResolver` or a
                 mapping parsed like the TOML ``[contexts]`` table.
             default_context: Context used when no key is presented.
 
@@ -185,7 +185,7 @@ class Proxy:
         self.name = name
         self.vault = vault
         self.vault_context = (
-            vault_context or os.environ.get("MARGA_VAULT_CONTEXT", "").strip() or "marga"
+            vault_context or os.environ.get("MARG_VAULT_CONTEXT", "").strip() or "marg"
         )
         self.transport = transport or Transport()
         self.hooks = HookManager()
@@ -199,9 +199,9 @@ class Proxy:
         else:
             self.contexts = ContextResolver.from_mapping(dict(contexts or {}))
         if not self.contexts.names:
-            # Backwards compatibility: a lone MARGA_AUTH_TOKEN becomes the
+            # Backwards compatibility: a lone MARG_AUTH_TOKEN becomes the
             # default context's key, so single-tenant deployments keep working.
-            legacy_token = os.getenv("MARGA_AUTH_TOKEN", "").strip()
+            legacy_token = os.getenv("MARG_AUTH_TOKEN", "").strip()
             if legacy_token:
                 self.contexts.register(
                     ContextSpec(
@@ -242,7 +242,7 @@ class Proxy:
         Args:
             target: Either a strategy object exposing
                 ``async def select(ctx, router)`` (see
-                :mod:`marga.strategies`) or a function
+                :mod:`marg.strategies`) or a function
                 ``fn(ctx) -> "backend/model"``. Both may be synchronous or
                 asynchronous.
 
@@ -289,7 +289,7 @@ class Proxy:
         Example:
             @proxy.after
             def add_model_header(ctx, response):
-                response["marga_backend"] = ctx.metadata.get("backend")
+                response["marg_backend"] = ctx.metadata.get("backend")
                 return response
         """
         return self.hooks.add_after(fn)
@@ -309,7 +309,7 @@ class Proxy:
             @proxy.on_error
             def fallback_message(ctx, exc):
                 if isinstance(exc, BudgetExhaustedError):
-                    return {"id": "local", "choices": [], "marga_error": str(exc)}
+                    return {"id": "local", "choices": [], "marg_error": str(exc)}
         """
         return self.hooks.add_error(fn)
 
@@ -376,7 +376,7 @@ class Proxy:
         Example:
             An ``inherit`` backend seen from the ``nonprofit`` context reads
             ``nonprofit/KEY_OPENCODE``; the same backend seen from the default
-            context reads ``marga/KEY_OPENCODE``.
+            context reads ``marg/KEY_OPENCODE``.
         """
         if backend.vault_context:
             return backend.vault_context
@@ -390,7 +390,7 @@ class Proxy:
         """Return the vault client, building one from the environment if needed.
 
         Returns:
-            A usable :class:`~marga.vault.VaultClient`.
+            A usable :class:`~marg.vault.VaultClient`.
 
         Raises:
             VaultNotConfiguredError: When no client was supplied and
@@ -418,7 +418,7 @@ class Proxy:
             refresh: Bypass the vault's in-memory cache.
 
         Raises:
-            MargaError: When the vault lookup fails. The caller disables the
+            MargError: When the vault lookup fails. The caller disables the
                 backend rather than failing the whole context.
         """
         if backend.api_key and not backend.api_key_secret:
@@ -527,7 +527,7 @@ class Proxy:
             return
         try:
             vault = self._vault_required()
-        except MargaError as exc:
+        except MargError as exc:
             logger.error(
                 "Context tokens cannot be loaded (%s); every request will be rejected",
                 exc,
@@ -540,7 +540,7 @@ class Proxy:
                     context=self._vault_context_for_request(context),
                     refresh=refresh,
                 )
-            except MargaError as exc:
+            except MargError as exc:
                 logger.error(
                     "Context %r: token secret %s unavailable (%s); "
                     "requests for this context will be rejected",
@@ -595,7 +595,7 @@ class Proxy:
             The resolved context, or the default context when the middleware
             did not run (for example inside a bare unit test).
         """
-        value = getattr(request.state, "marga_context", None)
+        value = getattr(request.state, "marg_context", None)
         if isinstance(value, str) and value:
             return value
         return self.default_context
@@ -641,7 +641,7 @@ class Proxy:
             detail = exc.detail
             if isinstance(detail, Mapping):
                 message = str(detail.get("message") or detail.get("detail") or detail)
-                kind = str(detail.get("type") or "MargaError")
+                kind = str(detail.get("type") or "MargError")
             else:
                 message = str(detail)
                 kind = "HTTPException"
@@ -667,9 +667,9 @@ class Proxy:
                 ),
             )
 
-        @app.exception_handler(MargaError)
-        async def _marga_error_handler(request: Request, exc: MargaError) -> JSONResponse:
-            """Render any uncaught marga error in the caller's API envelope."""
+        @app.exception_handler(MargError)
+        async def _marg_error_handler(request: Request, exc: MargError) -> JSONResponse:
+            """Render any uncaught marg error in the caller's API envelope."""
             status_code = http_status_for(exc)
             detail = error_detail(exc)
             payload = error_payload_for_path(
@@ -954,7 +954,7 @@ class Proxy:
             response when ``request.stream`` is set.
 
         Raises:
-            HTTPException: Mapped from marga errors (400/403/429/502/503).
+            HTTPException: Mapped from marg errors (400/403/429/502/503).
         """
         body = request.model_dump(exclude_unset=True, exclude_none=True)
         ctx = HookContext(body=body, stream=bool(body.get("stream", False)))
@@ -964,7 +964,7 @@ class Proxy:
         try:
             router = await self.router_for(context)
             candidates = await router.candidates(ctx)
-        except MargaError as exc:
+        except MargError as exc:
             recovered = await self.hooks.run_error(ctx, exc)
             if recovered is not None:
                 return recovered  # type: ignore[return-value]
@@ -1211,7 +1211,7 @@ class Proxy:
         """Build a proxy from a TOML configuration file.
 
         Args:
-            path: Path to the TOML file (see ``marga.toml.example``).
+            path: Path to the TOML file (see ``marg.toml.example``).
             **overrides: Passed to :class:`Proxy` (``store``, ``transport``,
                 ``strategy`` ...), overriding file-level choices.
 
@@ -1228,7 +1228,7 @@ class Proxy:
 
     @classmethod
     def from_env(cls, **overrides: Any) -> Proxy:
-        """Build a proxy from ``MARGA_CONFIG`` (TOML path) or ``MARGA_BACKENDS`` (JSON).
+        """Build a proxy from ``MARG_CONFIG`` (TOML path) or ``MARG_BACKENDS`` (JSON).
 
         Args:
             **overrides: Passed to :class:`Proxy`.
@@ -1244,8 +1244,8 @@ class Proxy:
         return proxy_from_env(**overrides)
 
 
-def _http_error(error: MargaError) -> HTTPException:
-    """Map a marga error onto an HTTPException.
+def _http_error(error: MargError) -> HTTPException:
+    """Map a marg error onto an HTTPException.
 
     Args:
         error: Error raised while routing or calling a backend.

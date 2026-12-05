@@ -1,18 +1,18 @@
 """Request contexts: which credential set a caller is billed to.
 
-A *context* is the unit of credential isolation. One marga process can front
+A *context* is the unit of credential isolation. One marg process can front
 several upstream accounts - a personal OpenCode subscription and a non-profit
 one, say - and each caller is served by exactly the account their context names.
 
 Contexts deliberately mirror the ``vault`` vault's existing contexts rather
 than inventing a parallel roster: a context with no vault context of its own
 falls back to the vault's shared default, which is where the rule "if the
-context is empty it is available everywhere" already lives. marga therefore
+context is empty it is available everywhere" already lives. marg therefore
 never stores a second copy of who-has-which-key.
 
 Three ways to select a context, in precedence order:
 
-1. ``X-Marga-Context: <name>`` - an explicit selector. Only honoured when the
+1. ``X-Marg-Context: <name>`` - an explicit selector. Only honoured when the
    presented token is permitted for that context; a token can never widen its
    own reach by asking for another context.
 2. ``/c/<name>/v1/...`` - a path prefix, for clients that let you change the
@@ -36,13 +36,13 @@ from typing import Any, Iterator, Mapping
 from .errors import AuthenticationError, ContextForbiddenError, UnknownContextError
 
 #: Header used to override the token's context, when the token allows it.
-CONTEXT_HEADER = "x-marga-context"
+CONTEXT_HEADER = "x-marg-context"
 
 #: Path prefix form: ``/c/<context>/v1/chat/completions``.
 CONTEXT_PATH_PREFIX = "/c/"
 
 #: Environment variable holding the default context name.
-DEFAULT_CONTEXT_ENV = "MARGA_DEFAULT_CONTEXT"
+DEFAULT_CONTEXT_ENV = "MARG_DEFAULT_CONTEXT"
 
 #: Name used when no default context is configured.
 DEFAULT_CONTEXT_NAME = "default"
@@ -58,7 +58,7 @@ def token_digest(token: str) -> str:
     """Hash a bearer token for storage.
 
     Only digests are kept in memory, so a heap dump or a stray ``repr`` cannot
-    leak a working marga key. Comparison happens on the digest, which is a
+    leak a working marg key. Comparison happens on the digest, which is a
     fixed-length value and therefore not vulnerable to prefix-length probing.
 
     Args:
@@ -217,8 +217,8 @@ class ContextResolver:
         Two shapes are accepted per entry::
 
             [contexts]
-            personal = "marga"                       # name -> vault context
-            nonprofit = { vault_context = "nonprofit", token_secret = "MARGA_TOKEN_NP" }
+            personal = "marg"                       # name -> vault context
+            nonprofit = { vault_context = "nonprofit", token_secret = "MARG_TOKEN_NP" }
 
         Args:
             config: Mapping of context name to a vault-context string or a

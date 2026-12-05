@@ -1,22 +1,22 @@
-# marga configuration example
+# marg configuration example
 #
 # Usage:
-#   cp marga.toml.example marga.toml
+#   cp marg.toml.example marg.toml
 #   # Edit backends section with your endpoints
-#   export MARGA_CONFIG=marga.toml
-#   marga serve
+#   export MARG_CONFIG=marg.toml
+#   marg serve
 #
 # Or programmatically:
-#   from marga import Proxy
-#   proxy = Proxy.from_toml("marga.toml")
+#   from marg import Proxy
+#   proxy = Proxy.from_toml("marg.toml")
 #   proxy.serve()
 
 # Application name (used as vault context fallback and FastAPI title)
-name = "marga"
+name = "marg"
 
 # Vault context name for reading API keys (defaults to name)
 # Keys are read as KEY_<PROVIDER> from worker-env vault context
-vault_context = "marga"
+vault_context = "marg"
 
 # ---------------------------------------------------------------------------
 # Request contexts
@@ -33,18 +33,18 @@ vault_context = "marga"
 #   allow          other contexts this context's tokens may select explicitly
 #   default        serve callers that present no key (one context only)
 #
-# Nothing here is required: with no [contexts] table, marga behaves as before
-# (single tenant, MARGA_AUTH_TOKEN if you set one).
+# Nothing here is required: with no [contexts] table, marg behaves as before
+# (single tenant, MARG_AUTH_TOKEN if you set one).
 #
 # [contexts.personal]
-# vault_context = "marga"          # your own accounts live here
-# token_secret = "MARGA_TOKEN_PERSONAL"
+# vault_context = "marg"          # your own accounts live here
+# token_secret = "MARG_TOKEN_PERSONAL"
 # default = true
 # allow = ["nonprofit"]            # may also select the org context
 
 # [contexts.nonprofit]
 # vault_context = "nonprofit"      # the org's accounts live here
-# token_secret = "MARGA_TOKEN_NONPROFIT"
+# token_secret = "MARG_TOKEN_NONPROFIT"
 
 # Which context serves a request that presents no key. Optional; defaults to
 # the context flagged `default`, else the first one alphabetically.

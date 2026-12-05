@@ -1,6 +1,6 @@
 """Before / after / error hooks around the LLM round trip.
 
-Hooks are registered with decorators on :class:`marga.proxy.Proxy` and may be
+Hooks are registered with decorators on :class:`marg.proxy.Proxy` and may be
 plain functions or ``async def`` - the manager awaits whatever you return.
 
 * **before** hooks mutate :class:`HookContext` (inject RAG context, enforce a

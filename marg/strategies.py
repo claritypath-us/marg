@@ -1,6 +1,6 @@
 """Built-in routing strategies.
 
-A strategy turns a :class:`marga.hooks.HookContext` into a ``"backend/model"``
+A strategy turns a :class:`marg.hooks.HookContext` into a ``"backend/model"``
 target string. Register one with ``proxy.route(strategy)`` or write your own
 ``@proxy.route`` function - both are called with the same context.
 
@@ -279,7 +279,7 @@ class BudgetStrategy:
     Attributes:
         rules: Per-backend ceilings.
         fallback: Strategy consulted when every rule blocks. When ``None``
-            (the default) a :class:`~marga.errors.BudgetExhaustedError` is
+            (the default) a :class:`~marg.errors.BudgetExhaustedError` is
             raised, which the proxy maps to HTTP 429.
         period: Reporting window - ``"month"``, ``"day"`` or ``"all"``.
     """

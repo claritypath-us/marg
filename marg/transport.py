@@ -19,7 +19,7 @@ import httpx
 
 from ._version import __version__
 
-USER_AGENT = f"marga/{__version__}"
+USER_AGENT = f"marg/{__version__}"
 
 
 class Transport:

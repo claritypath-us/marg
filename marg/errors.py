@@ -1,6 +1,6 @@
-"""Exception hierarchy for marga.
+"""Exception hierarchy for marg.
 
-Every error raised by the framework derives from :class:`MargaError` so that
+Every error raised by the framework derives from :class:`MargError` so that
 applications can catch a single base class. The proxy endpoint maps these
 exceptions onto HTTP status codes:
 
@@ -21,11 +21,11 @@ from __future__ import annotations
 from typing import Any
 
 
-class MargaError(Exception):
-    """Base class for all marga errors."""
+class MargError(Exception):
+    """Base class for all marg errors."""
 
 
-class UnknownBackendError(MargaError):
+class UnknownBackendError(MargError):
     """Raised when a routing decision references an unconfigured backend.
 
     Attributes:
@@ -39,7 +39,7 @@ class UnknownBackendError(MargaError):
         super().__init__(f"Unknown backend {backend!r}; configured: {', '.join(available)}")
 
 
-class BudgetExhaustedError(MargaError):
+class BudgetExhaustedError(MargError):
     """Raised when every backend has exhausted its configured budget.
 
     Attributes:
@@ -56,7 +56,7 @@ class BudgetExhaustedError(MargaError):
         super().__init__(message)
 
 
-class VaultError(MargaError):
+class VaultError(MargError):
     """Base class for vault failures.
 
     Attributes:
@@ -104,7 +104,7 @@ class SecretNotFoundError(VaultError):
         )
 
 
-class ContextError(MargaError):
+class ContextError(MargError):
     """Base class for request-context selection failures."""
 
 
@@ -174,7 +174,7 @@ class NoBackendsForContextError(ContextError):
         super().__init__(message)
 
 
-class BackendFailedError(MargaError):
+class BackendFailedError(MargError):
     """Raised when a single backend request fails.
 
     Attributes:
@@ -188,7 +188,7 @@ class BackendFailedError(MargaError):
         super().__init__(f"Backend {backend!r} failed: {cause}")
 
 
-class AllBackendsFailedError(MargaError):
+class AllBackendsFailedError(MargError):
     """Raised when every candidate backend failed during failover.
 
     Attributes:
@@ -202,7 +202,7 @@ class AllBackendsFailedError(MargaError):
 
 
 def http_status_for(error: Exception) -> int:
-    """Map a marga exception to the HTTP status code the proxy should return.
+    """Map a marg exception to the HTTP status code the proxy should return.
 
     Args:
         error: Exception raised while serving a request.
@@ -235,7 +235,7 @@ def error_detail(error: Exception) -> Any:
         error: Exception raised while serving a request.
 
     Returns:
-        A dict with a ``detail`` key plus structured fields for marga errors.
+        A dict with a ``detail`` key plus structured fields for marg errors.
     """
     payload: dict[str, Any] = {"detail": str(error), "type": type(error).__name__}
     if isinstance(error, BudgetExhaustedError):
@@ -302,7 +302,7 @@ def anthropic_error_payload(status: int, message: str, *, kind: str) -> dict[str
 def openai_error_payload(status: int, message: str, *, kind: str) -> dict[str, Any]:
     """Build an OpenAI-shaped error body.
 
-    ``detail`` is retained alongside ``error`` because it is what marga has
+    ``detail`` is retained alongside ``error`` because it is what marg has
     always returned and what its own tests assert on; the ``error`` object is
     what OpenAI SDKs actually read.
 

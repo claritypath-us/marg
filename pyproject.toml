@@ -1,6 +1,6 @@
 [project]
-name = "marga"
-version = "0.2.0"
+name = "marg"
+version = "0.3.0"
 description = "Ultra-minimal LLM routing proxy - मार्ग (path/route)"
 authors = [{name = "Vish Ganapathy"}]
 requires-python = ">=3.11"
@@ -12,7 +12,8 @@ dependencies = [
 ]
 
 [project.scripts]
-marga = "marga.cli:main"
+marg = "marg.cli:main"
+marga = "marg.cli:main"  # former name, kept for compatibility
 
 [project.optional-dependencies]
 dev = [
@@ -26,7 +27,12 @@ dev = [
 # No additional package dependencies needed for worker runtime
 
 [tool.hatch.build.targets.wheel]
-packages = ["marga"]
+packages = ["marg"]
+
+# Ship the Worker entrypoint so `marg init-worker` can scaffold a
+# self-hosted proxy from an installed wheel.
+[tool.hatch.build.targets.wheel.force-include]
+"worker.py" = "marg/_worker/worker.py"
 
 [build-system]
 requires = ["hatchling"]

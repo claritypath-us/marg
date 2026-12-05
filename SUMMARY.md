@@ -1,8 +1,8 @@
-# Project Summary: margAI → marga
+# Project Summary: margAI → marg
 
 ## What We Did
 
-Stripped down margAI from a **10,389-line framework** to a **509-line library** called **marga** (Sanskrit: मार्ग - "path" or "route").
+Stripped down margAI from a **10,389-line framework** to a **509-line library** called **marg** (Sanskrit: मार्ग - "path" or "route").
 
 ## The Problem
 
@@ -16,7 +16,7 @@ margAI became too complex as it evolved into a programmer's framework with:
 
 **You needed**: A thin passthrough proxy with routing + prompt hooks.
 
-## The Solution: marga
+## The Solution: marg
 
 **Ultra-minimal LLM routing proxy** with exactly two features:
 1. **Router**: Usage-based routing to the right LLM backend
@@ -24,7 +24,7 @@ margAI became too complex as it evolved into a programmer's framework with:
 
 ## Results
 
-| Metric | Before (margAI) | After (marga) | Improvement |
+| Metric | Before (margAI) | After (marg) | Improvement |
 |--------|-----------------|---------------|-------------|
 | **Lines of code** | 10,389 | 509 | **95% reduction** |
 | **Files** | 35 | 5 | **86% fewer** |
@@ -38,7 +38,7 @@ margAI became too complex as it evolved into a programmer's framework with:
 ```
 Client (OpenAI SDK, curl, etc)
     ↓
-marga (127.0.0.1:8010)
+marg (127.0.0.1:8010)
     ↓
 [@proxy.before hooks] ← RAG, prompt injection
     ↓
@@ -54,7 +54,7 @@ Client
 ## Code Example
 
 ```python
-from marga import Proxy
+from marg import Proxy
 
 proxy = Proxy(
     backends={
@@ -82,19 +82,19 @@ proxy.serve()  # Start on port 8010
 ## Files Created
 
 ```
-marga/
-├── marga/            - Python package
+marg/
+├── marg/            - Python package
 │   ├── __init__.py   - Package exports
 │   ├── proxy.py      - Main proxy + FastAPI app
 │   ├── router.py     - Smart routing + usage tracking
 │   ├── hooks.py      - Before/after hook system
 │   └── transport.py  - HTTP backend communication
 ├── examples/basic.py - Working example
-├── tests/test_marga.py - 7 passing tests
+├── tests/test_marg.py - 7 passing tests
 ├── pyproject.toml    - Dependencies
 ├── README.md         - Overview
 ├── QUICKSTART.md     - 60-second start guide
-├── COMPARISON.md     - Detailed margAI vs marga
+├── COMPARISON.md     - Detailed margAI vs marg
 └── SUMMARY.md        - This file
 ```
 
@@ -123,19 +123,19 @@ marga/
 
 ### Import Time
 - **margAI**: 380ms (config parsing + bangtags + virtual models + packs)
-- **marga**: 240ms (just FastAPI + core logic)
+- **marg**: 240ms (just FastAPI + core logic)
 
 ### Request Overhead
 - **margAI**: 4-10ms (bangtag parsing, config merging, route tracing)
-- **marga**: 1-2ms (hook execution + routing)
+- **marg**: 1-2ms (hook execution + routing)
 
 ### Memory Usage
 - **margAI**: ~50MB baseline
-- **marga**: ~10MB baseline
+- **marg**: ~10MB baseline
 
 ## Use Cases
 
-### ✅ Perfect for marga:
+### ✅ Perfect for marg:
 - Homelab LLM proxy
 - RAG systems
 - Usage-based routing
@@ -153,7 +153,7 @@ marga/
 
 All tests passing:
 ```bash
-$ pytest tests/test_marga.py -v
+$ pytest tests/test_marg.py -v
 ✓ test_basic_routing
 ✓ test_custom_router
 ✓ test_before_hooks
@@ -181,13 +181,13 @@ $ pytest tests/test_marga.py -v
 ## Philosophy
 
 **margAI**: "Framework for building LLM gateways"  
-**marga**: "Library for routing LLM requests"
+**marg**: "Library for routing LLM requests"
 
 One is extensible, the other is focused.  
 One does everything, the other does two things perfectly.  
 One is 10,000 lines, the other is 500.
 
-**For your use case (thin passthrough with routing), marga is exactly what you need.**
+**For your use case (thin passthrough with routing), marg is exactly what you need.**
 
 ---
 

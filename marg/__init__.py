@@ -1,4 +1,4 @@
-"""marga: Ultra-minimal LLM routing proxy.
+"""marg: Ultra-minimal LLM routing proxy.
 
 Sanskrit: मार्ग (mārga) - "path" or "route"
 
@@ -6,6 +6,7 @@ A transparent passthrough layer with smart routing, prompt hooks and per-caller
 credential contexts. Speaks the OpenAI, Anthropic and embeddings APIs.
 """
 
+from ._compat import adopt_legacy_env as _adopt_legacy_env
 from ._version import __version__
 from .contexts import (
     CONTEXT_HEADER,
@@ -42,3 +43,6 @@ __all__ = [
     "budget",
     "__version__",
 ]
+
+# Honour MARGA_* settings from before the rename (see marg/_compat.py).
+_adopt_legacy_env()

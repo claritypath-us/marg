@@ -5,8 +5,8 @@ from typing import Any, AsyncIterator, Mapping
 import pytest
 from fastapi.testclient import TestClient
 
-from marga import Proxy
-from marga.anthropic import (
+from marg import Proxy
+from marg.anthropic import (
     AnthropicMessage,
     AnthropicRequest,
     anthropic_to_openai,
@@ -14,7 +14,7 @@ from marga.anthropic import (
     translate_messages,
     translate_openai_stream,
 )
-from marga.transport import Transport
+from marg.transport import Transport
 
 
 class StubTransport(Transport):

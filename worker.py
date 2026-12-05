@@ -1,4 +1,4 @@
-"""Cloudflare Worker entrypoint for marga.
+"""Cloudflare Worker entrypoint for marg.
 
 FastAPI runs natively on Cloudflare Python Workers via the workers.asgi connector.
 The same application code runs both locally and on the edge with no rewrite needed.
@@ -21,12 +21,12 @@ except ImportError:
 
 from workers import asgi  # type: ignore[import-not-found]
 
-from marga import Proxy
+from marg import Proxy
 
 # Build the FastAPI app from environment
-# MARGA_BACKENDS (JSON) or MARGA_CONFIG (TOML path) must be set
+# MARG_BACKENDS (JSON) or MARG_CONFIG (TOML path) must be set
 # Vault credentials: VAULT_URL, VAULT_TOKEN (wrangler secrets)
-# Auth token: MARGA_AUTH_TOKEN (wrangler secret, optional)
+# Auth token: MARG_AUTH_TOKEN (wrangler secret, optional)
 proxy = Proxy.from_env()
 app = proxy.build_app()
 

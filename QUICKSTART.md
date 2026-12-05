@@ -1,4 +1,4 @@
-# marga Quick Start
+# marg Quick Start
 
 **मार्ग (mārga)** - Sanskrit for "path" or "route"
 
@@ -7,7 +7,7 @@ Get your LLM routing proxy running in 60 seconds.
 ## Install
 
 ```bash
-cd marga
+cd marg
 uv venv
 source .venv/bin/activate  # or `.venv/bin/activate.fish` for fish shell
 uv pip install -e .
@@ -16,7 +16,7 @@ uv pip install -e .
 ## Minimal Example (5 lines)
 
 ```python
-from marga import Proxy
+from marg import Proxy
 
 proxy = Proxy(
     backends={"local": {"base_url": "http://127.0.0.1:8080/v1", "models": ["qwen2.5-coder"]}}
@@ -32,7 +32,7 @@ proxy.serve()  # Starts on http://127.0.0.1:8010
 Save as `my_proxy.py`:
 
 ```python
-from marga import Proxy
+from marg import Proxy
 import os
 
 # Configure backends
@@ -114,7 +114,7 @@ from openai import OpenAI
 
 client = OpenAI(
     base_url="http://127.0.0.1:8010/v1",
-    api_key="not-needed",  # marga doesn't require auth
+    api_key="not-needed",  # marg doesn't require auth
 )
 
 response = client.chat.completions.create(
@@ -207,10 +207,10 @@ Create `Dockerfile`:
 FROM python:3.11-slim
 
 WORKDIR /app
-COPY marga/ /app/marga/
+COPY marg/ /app/marg/
 COPY my_proxy.py /app/
 
-RUN pip install -e marga/
+RUN pip install -e marg/
 
 EXPOSE 8010
 CMD ["python", "my_proxy.py"]
@@ -219,8 +219,8 @@ CMD ["python", "my_proxy.py"]
 Run:
 
 ```bash
-docker build -t my-marga-proxy .
-docker run -p 127.0.0.1:8010:8010 my-marga-proxy
+docker build -t my-marg-proxy .
+docker run -p 127.0.0.1:8010:8010 my-marg-proxy
 ```
 
 ## Environment-Based Config
@@ -248,7 +248,7 @@ In LibreChat config, add custom endpoint:
 ```yaml
 endpoints:
   custom:
-    - name: "marga"
+    - name: "marg"
       apiKey: "not-needed"
       baseURL: "http://127.0.0.1:8010/v1"
       models:
@@ -263,7 +263,7 @@ In `~/.continue/config.json`:
 {
   "models": [
     {
-      "title": "marga",
+      "title": "marg",
       "provider": "openai",
       "model": "gpt-4o-mini",
       "apiBase": "http://127.0.0.1:8010/v1",
@@ -283,7 +283,7 @@ Settings → Models → Add Model:
 
 ```python
 import chromadb
-from marga import Proxy
+from marg import Proxy
 
 # Setup vector DB
 chroma_client = chromadb.Client()
@@ -341,8 +341,8 @@ uv pip install fastapi httpx uvicorn
 ## What's Next?
 
 - See `examples/basic.py` for complete working example
-- See `COMPARISON.md` for marga vs margAI differences
-- See `tests/test_marga.py` for more usage patterns
+- See `COMPARISON.md` for marg vs margAI differences
+- See `tests/test_marg.py` for more usage patterns
 - Read source: only 509 lines total!
 
 ## Support
@@ -355,4 +355,4 @@ This is a minimal library by design. If you need:
 
 → Use full margAI instead.
 
-If you need transparent routing + hooks → **marga is perfect**.
+If you need transparent routing + hooks → **marg is perfect**.

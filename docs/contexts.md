@@ -1,12 +1,12 @@
 # Contexts
 
-A **context** is the credential scope a request is billed to. One marga process
+A **context** is the credential scope a request is billed to. One marg process
 can front several upstream accounts — your personal OpenCode subscription, a
 non-profit's — and each caller is served by exactly the account their context
 names.
 
 This document explains the model, the isolation guarantees, and how to wire the
-several kinds of client that will talk to marga.
+several kinds of client that will talk to marg.
 
 ## Why a context is not just an API key
 
@@ -27,36 +27,36 @@ So a context is selected *by* a key, not *named* by it:
 API key ──lookup──▶ context ──lookup──▶ vault context ──lookup──▶ upstream key
 ```
 
-marga keeps only SHA-256 digests of keys in memory, so a process dump cannot
+marg keeps only SHA-256 digests of keys in memory, so a process dump cannot
 leak a working key.
 
 ## Where the accounts live
 
-marga deliberately does **not** hold a second roster of who-has-which-key. A
+marg deliberately does **not** hold a second roster of who-has-which-key. A
 context maps onto an existing `worker-env` vault context, which already
 implements overlay semantics and already falls back to its shared default:
 
-| marga context | vault context | upstream key read |
+| marg context | vault context | upstream key read |
 |---|---|---|
-| `personal` (default) | `marga` | `marga/KEY_OPENCODE` |
+| `personal` (default) | `marg` | `marg/KEY_OPENCODE` |
 | `nonprofit` | `nonprofit` | `nonprofit/KEY_OPENCODE` |
 | either | — | falls back to the vault's shared default when absent |
 
 That is the "if the context is empty it is available everywhere" rule, and it
-needed no new code in marga — it is the vault's existing behaviour.
+needed no new code in marg — it is the vault's existing behaviour.
 
 ## Configuration
 
 ```toml
 [contexts.personal]
-vault_context = "marga"
-token_secret  = "MARGA_TOKEN_PERSONAL"
+vault_context = "marg"
+token_secret  = "MARG_TOKEN_PERSONAL"
 default       = true
 allow         = ["nonprofit"]
 
 [contexts.nonprofit]
 vault_context = "nonprofit"
-token_secret  = "MARGA_TOKEN_NONPROFIT"
+token_secret  = "MARG_TOKEN_NONPROFIT"
 ```
 
 | Key | Meaning |
@@ -72,7 +72,7 @@ A bare string is shorthand for `vault_context`:
 
 ```toml
 [contexts]
-personal  = "marga"
+personal  = "marg"
 nonprofit = "nonprofit"
 ```
 
@@ -80,18 +80,18 @@ Store the tokens in the vault, not in the file. The vault is CSV-backed, so
 update the CSV and redeploy rather than calling a `set` command:
 
 ```bash
-# worker-env/worker/secrets/marga.secrets.csv (default context)
-echo "MARGA_TOKEN_PERSONAL,$(uv run vault gentoken),Personal marga key,1,$(date -Iseconds)" \
-  >> worker/secrets/marga.secrets.csv
+# worker-env/worker/secrets/marg.secrets.csv (default context)
+echo "MARG_TOKEN_PERSONAL,$(uv run vault gentoken),Personal marg key,1,$(date -Iseconds)" \
+  >> worker/secrets/marg.secrets.csv
 
 # worker-env/worker/secrets/nonprofit.secrets.csv
-echo "MARGA_TOKEN_NONPROFIT,$(uv run vault gentoken),Nonprofit marga key,1,$(date -Iseconds)" \
+echo "MARG_TOKEN_NONPROFIT,$(uv run vault gentoken),Nonprofit marg key,1,$(date -Iseconds)" \
   >> worker/secrets/nonprofit.secrets.csv
 
 npm run deploy     # from ~/codebox/vault
 ```
 
-The token is hashed in marga's memory only; the plaintext never leaves the
+The token is hashed in marg's memory only; the plaintext never leaves the
 vault client.
 
 ### Backend scope
@@ -145,7 +145,7 @@ the key is bound to.
 Nothing needs to change client-side: paste the non-profit token into the
 non-profit profile.
 
-### 2. `X-Marga-Context: <name>`
+### 2. `X-Marg-Context: <name>`
 
 For clients that can send custom headers. This is a **selector, never an
 authority**: it only narrows/switches between contexts the presented key is
@@ -154,15 +154,15 @@ for `nonprofit` without that permission gets `403`.
 
 ### 3. `/c/<name>/v1/...` base URL
 
-For clients that let you change the base URL but not the headers. marga strips
-the prefix before routing, so `http://marga:8010/c/nonprofit/v1` behaves exactly
-like `http://marga:8010/v1` in the `nonprofit` context. Useful because many
+For clients that let you change the base URL but not the headers. marg strips
+the prefix before routing, so `http://marg:8010/c/nonprofit/v1` behaves exactly
+like `http://marg:8010/v1` in the `nonprofit` context. Useful because many
 tools offer exactly two fields — base URL and key — and this gives you a second
 independent "provider slot".
 
 ### When authentication is off
 
-With no tokens configured at all, marga serves the default context and
+With no tokens configured at all, marg serves the default context and
 **ignores** selectors: an unauthenticated caller must not be able to choose a
 billing account. To exercise contexts locally, configure a token and export it.
 
@@ -191,11 +191,11 @@ cannot happen — the candidate list is filtered by context before ranking.
 
 OpenCode takes per-provider options with a base URL and key. Either replace the
 key in the org profile, or register a second provider entry pointing at the same
-marga URL with the other token - the provider entry is where the context lives:
+marg URL with the other token - the provider entry is where the context lives:
 
 ```
-provider "marga-personal":   baseURL http://127.0.0.1:8010/v1   apiKey sk-personal...
-provider "marga-nonprofit":  baseURL http://127.0.0.1:8010/v1   apiKey sk-nonprofit...
+provider "marg-personal":   baseURL http://127.0.0.1:8010/v1   apiKey sk-personal...
+provider "marg-nonprofit":  baseURL http://127.0.0.1:8010/v1   apiKey sk-nonprofit...
 ```
 
 Pick the profile that matches who is paying for the work. The model id is the
@@ -209,14 +209,14 @@ it.
 ```yaml
 endpoints:
   custom:
-    - name: "Marga Personal"
-      apiKey: "${MARGA_TOKEN_PERSONAL}"
+    - name: "Marg Personal"
+      apiKey: "${MARG_TOKEN_PERSONAL}"
       baseURL: "http://127.0.0.1:8010/v1"
       models:
         default: ["claude-sonnet-5-5", "gpt-5-codex"]
         fetch: true
-    - name: "Marga Nonprofit"
-      apiKey: "${MARGA_TOKEN_NONPROFIT}"
+    - name: "Marg Nonprofit"
+      apiKey: "${MARG_TOKEN_NONPROFIT}"
       baseURL: "http://127.0.0.1:8010/v1"
       models:
         default: ["claude-sonnet-5-5"]
@@ -254,7 +254,7 @@ advertise = ["Qwen/Qwen3-235B-A22B-Instruct-2507"]
 
 ## API compatibility notes
 
-marga speaks three surfaces and renders errors in the envelope of whichever one
+marg speaks three surfaces and renders errors in the envelope of whichever one
 the request arrived on:
 
 | Surface | Endpoints | Error envelope |

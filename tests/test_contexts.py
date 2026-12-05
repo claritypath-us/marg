@@ -7,21 +7,21 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from marga import Proxy
-from marga.contexts import (
+from marg import Proxy
+from marg.contexts import (
     ContextResolver,
     ContextSpec,
     backend_visible,
     token_digest,
 )
-from marga.errors import (
+from marg.errors import (
     AuthenticationError,
     ContextForbiddenError,
     SecretNotFoundError,
     UnknownContextError,
 )
-from marga.middleware import extract_token, split_context_prefix
-from marga.transport import Transport
+from marg.middleware import extract_token, split_context_prefix
+from marg.transport import Transport
 
 
 class RecordingTransport(Transport):
@@ -49,7 +49,7 @@ class RecordingTransport(Transport):
 
         Args:
             base_url: Backend URL.
-            api_key: Key marga resolved for this backend.
+            api_key: Key marg resolved for this backend.
             body: Request body.
             headers: Extra headers.
 
@@ -164,7 +164,7 @@ def _contexts(*, personal_allows: tuple[str, ...] = ()) -> dict[str, Any]:
     """
     return {
         "personal": {
-            "vault_context": "marga",
+            "vault_context": "marg",
             "tokens": [PERSONAL],
             "default": True,
             "allow": list(personal_allows),
@@ -197,7 +197,7 @@ def _proxy(
     transport = transport or RecordingTransport()
     vault = vault or FakeVault(
         {
-            "marga": {"KEY_OPENCODE": "personal-key"},
+            "marg": {"KEY_OPENCODE": "personal-key"},
             "nonprofit": {"KEY_OPENCODE": "nonprofit-key"},
         }
     )
@@ -447,7 +447,7 @@ def test_allowed_selector_switches_context():
     proxy, transport = _proxy(contexts=_contexts(personal_allows=("nonprofit",)))
     client = TestClient(proxy.build_app())
 
-    response = _chat(client, PERSONAL, **{"X-Marga-Context": "nonprofit"})
+    response = _chat(client, PERSONAL, **{"X-Marg-Context": "nonprofit"})
     assert response.status_code == 200
     assert transport.calls[-1]["api_key"] == "nonprofit-key"
 
@@ -457,7 +457,7 @@ def test_disallowed_selector_is_403():
     proxy, _ = _proxy()
     client = TestClient(proxy.build_app())
 
-    response = _chat(client, NONPROFIT, **{"X-Marga-Context": "personal"})
+    response = _chat(client, NONPROFIT, **{"X-Marg-Context": "personal"})
     assert response.status_code == 403
     assert response.json()["type"] == "ContextForbiddenError"
 
@@ -467,7 +467,7 @@ def test_unknown_selector_is_400():
     proxy, _ = _proxy(contexts=_contexts(personal_allows=("nonprofit",)))
     client = TestClient(proxy.build_app())
 
-    response = _chat(client, PERSONAL, **{"X-Marga-Context": "nope"})
+    response = _chat(client, PERSONAL, **{"X-Marg-Context": "nope"})
     assert response.status_code == 400
     assert response.json()["type"] == "UnknownContextError"
 
@@ -524,7 +524,7 @@ def test_anthropic_401_envelope():
 
 def test_missing_key_disables_only_that_context():
     """A context whose key is missing degrades alone."""
-    vault = FakeVault({"marga": {"KEY_OPENCODE": "personal-key"}, "nonprofit": {}})
+    vault = FakeVault({"marg": {"KEY_OPENCODE": "personal-key"}, "nonprofit": {}})
     proxy, _ = _proxy(vault=vault)
     client = TestClient(proxy.build_app())
 
@@ -548,7 +548,7 @@ def test_concurrent_first_requests_resolve_keys_once():
 
 
 def test_no_contexts_configured_stays_open():
-    """Without tokens, marga serves the default context and ignores selectors."""
+    """Without tokens, marg serves the default context and ignores selectors."""
     proxy = Proxy(
         backends={"test": {"base_url": "http://test/v1", "models": ["m"]}},
         transport=RecordingTransport(),
@@ -558,15 +558,15 @@ def test_no_contexts_configured_stays_open():
     response = client.post(
         "/v1/chat/completions",
         json={"model": "m", "messages": [{"role": "user", "content": "hi"}]},
-        headers={"X-Marga-Context": "nonprofit"},
+        headers={"X-Marg-Context": "nonprofit"},
     )
     assert response.status_code == 200
     assert proxy.default_context == "default"
 
 
 def test_legacy_auth_token_still_works(monkeypatch: pytest.MonkeyPatch):
-    """MARGA_AUTH_TOKEN alone bootstraps a single default context."""
-    monkeypatch.setenv("MARGA_AUTH_TOKEN", "sk-legacy")
+    """MARG_AUTH_TOKEN alone bootstraps a single default context."""
+    monkeypatch.setenv("MARG_AUTH_TOKEN", "sk-legacy")
     proxy = Proxy(
         backends={"test": {"base_url": "http://test/v1", "models": ["m"]}},
         transport=RecordingTransport(),
@@ -584,8 +584,8 @@ def test_legacy_auth_token_still_works(monkeypatch: pytest.MonkeyPatch):
 def test_context_spec_defaults():
     """An unspecified vault context inherits the proxy's own."""
     spec = ContextSpec(name="personal")
-    assert spec.resolved_vault_context("marga") == "marga"
-    assert ContextSpec(name="org", vault_context="org").resolved_vault_context("marga") == "org"
+    assert spec.resolved_vault_context("marg") == "marg"
+    assert ContextSpec(name="org", vault_context="org").resolved_vault_context("marg") == "org"
 
 
 # ---------------------------------------------------------------------------
@@ -602,11 +602,11 @@ def _secret_token_vault(*, include_nonprofit_token: bool = True) -> FakeVault:
     Returns:
         The vault stub.
     """
-    personal: dict[str, str] = {"MARGA_TOKEN_PERSONAL": PERSONAL, "KEY_OPENCODE": "personal-key"}
+    personal: dict[str, str] = {"MARG_TOKEN_PERSONAL": PERSONAL, "KEY_OPENCODE": "personal-key"}
     nonprofit: dict[str, str] = {"KEY_OPENCODE": "nonprofit-key"}
     if include_nonprofit_token:
-        nonprofit["MARGA_TOKEN_NONPROFIT"] = NONPROFIT
-    return FakeVault({"marga": personal, "nonprofit": nonprofit})
+        nonprofit["MARG_TOKEN_NONPROFIT"] = NONPROFIT
+    return FakeVault({"marg": personal, "nonprofit": nonprofit})
 
 
 def test_tokens_are_loaded_from_the_vault():
@@ -621,13 +621,13 @@ def test_tokens_are_loaded_from_the_vault():
         },
         contexts={
             "personal": {
-                "vault_context": "marga",
-                "token_secret": "MARGA_TOKEN_PERSONAL",
+                "vault_context": "marg",
+                "token_secret": "MARG_TOKEN_PERSONAL",
                 "default": True,
             },
             "nonprofit": {
                 "vault_context": "nonprofit",
-                "token_secret": "MARGA_TOKEN_NONPROFIT",
+                "token_secret": "MARG_TOKEN_NONPROFIT",
             },
         },
         transport=RecordingTransport(),
@@ -645,10 +645,10 @@ def test_unresolvable_token_fails_closed():
     proxy = Proxy(
         backends={"opencode": {"base_url": "http://opencode/v1", "models": ["big-model"]}},
         contexts={
-            "personal": {"vault_context": "marga", "tokens": [PERSONAL], "default": True},
+            "personal": {"vault_context": "marg", "tokens": [PERSONAL], "default": True},
             "nonprofit": {
                 "vault_context": "nonprofit",
-                "token_secret": "MARGA_TOKEN_MISSING",
+                "token_secret": "MARG_TOKEN_MISSING",
             },
         },
         transport=RecordingTransport(),
@@ -686,15 +686,15 @@ def test_streaming_survives_the_context_middleware():
 
 def test_toml_configuration_declares_contexts(tmp_path):
     """``[contexts.*]`` in TOML reaches the resolver, including backend scoping."""
-    config = tmp_path / "marga.toml"
+    config = tmp_path / "marg.toml"
     config.write_text(
         """
-name = "marga"
-vault_context = "marga"
+name = "marg"
+vault_context = "marg"
 default_context = "personal"
 
 [contexts.personal]
-vault_context = "marga"
+vault_context = "marg"
 tokens = ["sk-personal"]
 default = true
 
@@ -718,9 +718,7 @@ models = ["org-model"]
     proxy = Proxy.from_toml(
         config,
         transport=RecordingTransport(),
-        vault=FakeVault(
-            {"marga": {}, "nonprofit": {}}, default={"KEY_SHARED": "s", "KEY_ORG": "o"}
-        ),
+        vault=FakeVault({"marg": {}, "nonprofit": {}}, default={"KEY_SHARED": "s", "KEY_ORG": "o"}),
     )
 
     assert proxy.default_context == "personal"
@@ -762,7 +760,7 @@ def test_default_context_vault_context_is_honoured():
             }
         },
         vault=FakeVault({"own-accounts": {"KEY_OPENCODE": "own-key"}}),  # type: ignore[arg-type]
-        vault_context="marga",
+        vault_context="marg",
         transport=transport,
     )
     client = TestClient(proxy.build_app())
@@ -784,10 +782,10 @@ def test_backend_vault_context_override():
             }
         },
         contexts={
-            "personal": {"vault_context": "marga", "tokens": [PERSONAL], "default": True},
+            "personal": {"vault_context": "marg", "tokens": [PERSONAL], "default": True},
             "nonprofit": {"vault_context": "nonprofit", "tokens": [NONPROFIT]},
         },
-        vault=FakeVault({"marga": {}, "nonprofit": {"KEY_SHARED": "shared-key"}}),  # type: ignore[arg-type]
+        vault=FakeVault({"marg": {}, "nonprofit": {"KEY_SHARED": "shared-key"}}),  # type: ignore[arg-type]
         transport=transport,
     )
     client = TestClient(proxy.build_app())
@@ -799,7 +797,7 @@ def test_backend_vault_context_override():
 def test_invalid_context_name_is_rejected():
     """Context names are slugs, because they appear in store keys and paths."""
     with pytest.raises(ValueError, match="Invalid context name"):
-        ContextResolver.from_mapping({"bad/name": "marga"})
+        ContextResolver.from_mapping({"bad/name": "marg"})
     with pytest.raises(ValueError, match="Invalid context name"):
-        ContextResolver.from_mapping({"Bad Name": "marga"})
-    assert ContextResolver.from_mapping({"non-profit_2": "marga"}).names == ["non-profit_2"]
+        ContextResolver.from_mapping({"Bad Name": "marg"})
+    assert ContextResolver.from_mapping({"non-profit_2": "marg"}).names == ["non-profit_2"]

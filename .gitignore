@@ -47,8 +47,9 @@ Thumbs.db
 .env
 .env.local
 
-# Local marga configuration (copy of marga.toml.example)
-marga.toml
+# Local marg configuration (copy of marg.toml
+marga.toml.example)
+marg.toml
 
 # mypy
 .mypy_cache/

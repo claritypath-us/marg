@@ -1,13 +1,13 @@
-"""Tests for marga."""
+"""Tests for marg."""
 
 from typing import Any, Mapping
 
 import pytest
 from fastapi.testclient import TestClient
 
-from marga import HookContext, Proxy
-from marga.anthropic import translate_openai_stream
-from marga.transport import Transport
+from marg import HookContext, Proxy
+from marg.anthropic import translate_openai_stream
+from marg.transport import Transport
 
 
 class StubTransport(Transport):
@@ -171,7 +171,7 @@ async def test_usage_tracking():
 @pytest.mark.asyncio
 async def test_least_used_routing():
     """Test least-used backend selection."""
-    from marga import least_used
+    from marg import least_used
 
     proxy = Proxy(
         backends={

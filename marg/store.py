@@ -124,7 +124,7 @@ class ScopedStore:
     """Prefix every accounting key with a scope, usually a context name.
 
     Without this, all contexts share one counter per backend: the non-profit's
-    spend would land in your personal totals, and :class:`~marga.strategies.
+    spend would land in your personal totals, and :class:`~marg.strategies.
     LeastUsed` would load-balance *across* accounts. Wrapping the store keeps
     the prefixing completely out of the strategies, which continue to see plain
     ``"openai:2026-10"`` keys.

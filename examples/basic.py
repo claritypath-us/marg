@@ -1,8 +1,8 @@
-"""Example usage of marga."""
+"""Example usage of marg."""
 
 import os
 
-from marga import Proxy
+from marg import Proxy
 
 # Create proxy with multiple backends
 proxy = Proxy(
@@ -86,7 +86,7 @@ def enforce_system_prompt(ctx):
 
 if __name__ == "__main__":
     # Start server on localhost:8010
-    print("Starting marga proxy on http://127.0.0.1:8010")
+    print("Starting marg proxy on http://127.0.0.1:8010")
     print("\nEndpoints:")
     print("  POST /v1/chat/completions  - Chat completions (OpenAI compatible)")
     print("  GET  /v1/models            - List available models")

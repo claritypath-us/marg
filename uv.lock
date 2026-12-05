@@ -133,8 +133,8 @@ wheels = [
 ]
 
 [[package]]
-name = "marga"
-version = "0.2.0"
+name = "marg"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

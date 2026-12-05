@@ -331,7 +331,7 @@ class ProxyInfo(BaseModel):
 
     Attributes:
         name: Application name.
-        version: Installed marga version.
+        version: Installed marg version.
         docs: URL to the interactive API documentation.
         endpoints: List of available HTTP endpoints.
         backends: Names of configured backends for the default context.
@@ -373,7 +373,7 @@ class HealthResponse(BaseModel):
 
     Attributes:
         status: Always ``ok`` for a running process.
-        version: Installed marga version.
+        version: Installed marg version.
         runtime: Detected runtime environment (``local`` or ``cloud``).
         backends: Health status for each configured backend.
     """
@@ -415,7 +415,7 @@ class ErrorResponse(BaseModel):
 
     Attributes:
         detail: Human readable message.
-        type: Exception class name, when the error came from marga.
+        type: Exception class name, when the error came from marg.
     """
 
     model_config = ConfigDict(extra="allow")

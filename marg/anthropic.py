@@ -1,8 +1,8 @@
 """Anthropic Messages API surface, translated to and from OpenAI format.
 
-marga speaks OpenAI chat-completions to its backends and translates at the
+marg speaks OpenAI chat-completions to its backends and translates at the
 edge, so an Anthropic client (Claude Code, the ``anthropic`` SDK, any tool that
-only offers an "Anthropic" provider entry) can point at marga unchanged.
+only offers an "Anthropic" provider entry) can point at marg unchanged.
 
 Translation covers the parts that actually change behaviour:
 
@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .transport import feed_sse
 
-logger = logging.getLogger("marga.anthropic")
+logger = logging.getLogger("marg.anthropic")
 
 #: Anthropic request fields with no OpenAI equivalent.
 UNSUPPORTED_FIELDS = ("top_k", "thinking", "metadata", "service_tier", "mcp_servers")

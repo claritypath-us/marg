@@ -1,33 +1,33 @@
 services:
-  marga:
+  marg:
     build: .
-    container_name: marga
+    container_name: marg
     network_mode: host  # Required for llama.cpp access via 127.0.0.1:8080
     restart: unless-stopped
     
     environment:
       # Config source (TOML file or JSON backends)
-      - MARGA_CONFIG=${MARGA_CONFIG:-/app/marga.toml}
+      - MARG_CONFIG=${MARG_CONFIG:-/app/marg.toml}
       
       # Vault credentials come from env_file below. Do not re-declare them here:
       # `${VAULT_URL}` interpolates from the shell, not env_file, and would
       # override the loaded value with an empty string.
       
       # Optional: Auth token for public endpoints
-      # - MARGA_AUTH_TOKEN=${MARGA_AUTH_TOKEN}
+      # - MARG_AUTH_TOKEN=${MARG_AUTH_TOKEN}
       
       # Optional: CORS origins
       # - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000}
       
       # Runtime detection (auto-detected; override for testing)
-      # - MARGA_RUNTIME=local
+      # - MARG_RUNTIME=local
     
     env_file:
       - ~/docker/stack/.env  # Standard vault credentials location
     
     volumes:
       # Mount config file
-      - ./marga.toml:/app/marga.toml:ro
+      - ./marg.toml:/app/marg.toml:ro
     
     # Healthcheck inherited from Dockerfile
     # GET http://127.0.0.1:8010/health every 30s

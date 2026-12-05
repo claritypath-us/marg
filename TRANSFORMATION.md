@@ -1,4 +1,4 @@
-# margAI → marga Transformation
+# margAI → marg Transformation
 
 ## The Journey
 
@@ -15,7 +15,7 @@ Answer: **YES**
 │                                                          │
 │  margAI:  ████████████████████████ 10,389 lines         │
 │                                                          │
-│  marga:   █ 509 lines                                   │
+│  marg:   █ 509 lines                                   │
 │                                                          │
 │           95% REDUCTION                                  │
 │                                                          │
@@ -27,7 +27,7 @@ Answer: **YES**
 │                                                          │
 │  margAI:  ███████████████████ 380ms                     │
 │                                                          │
-│  marga:   ████████████ 240ms                            │
+│  marg:   ████████████ 240ms                            │
 │                                                          │
 │           37% FASTER                                     │
 │                                                          │
@@ -39,7 +39,7 @@ Answer: **YES**
 │                                                          │
 │  margAI:  ████████████ 4-10ms                           │
 │                                                          │
-│  marga:   ██ 1-2ms                                      │
+│  marg:   ██ 1-2ms                                      │
 │                                                          │
 │           75% FASTER                                     │
 │                                                          │
@@ -59,7 +59,7 @@ Answer: **YES**
 
 **Result**: Over-engineered for simple routing needs
 
-### After: marga (Library)
+### After: marg (Library)
 - 509 lines across 5 files
 - Direct function-based API
 - Simple backend config
@@ -88,9 +88,9 @@ src/margAI/
 └── Total:              10,389 lines
 ```
 
-### marga (Minimal Library)
+### marg (Minimal Library)
 ```
-marga/
+marg/
 ├── proxy.py        208 lines  ← Main proxy + FastAPI
 ├── router.py       125 lines  ← Routing + usage tracking
 ├── transport.py     92 lines  ← HTTP transport
@@ -148,9 +148,9 @@ app.serve()
 # User must send: !myapp: rag=quantum\nWhat is quantum computing?
 ```
 
-### marga Way (Simple)
+### marg Way (Simple)
 ```python
-from marga import Proxy
+from marg import Proxy
 
 proxy = Proxy(backends={"local": {"base_url": "http://127.0.0.1:8080/v1"}})
 
@@ -174,21 +174,21 @@ proxy.serve()
 ### Startup Time
 ```
 margAI:  [█████████████████████░░░░░] 380ms
-marga:   [████████████░░░░░░░░░░░░░░] 240ms
+marg:   [████████████░░░░░░░░░░░░░░] 240ms
          ↑ 37% faster
 ```
 
 ### Per-Request Overhead
 ```
 margAI:  [████████░] 4-10ms  (bangtag parse, config merge, trace)
-marga:   [██░░░░░░] 1-2ms   (hooks + routing only)
+marg:   [██░░░░░░] 1-2ms   (hooks + routing only)
          ↑ 75% faster
 ```
 
 ### Memory Usage
 ```
 margAI:  [████████████] ~50MB
-marga:   [██░░░░░░░░░] ~10MB
+marg:   [██░░░░░░░░░] ~10MB
          ↑ 80% less
 ```
 
@@ -206,7 +206,7 @@ marga:   [██░░░░░░░░░] ~10MB
 3. ✅ Hooks (+433 lines of bangtag parsing)
 4. ❌ Minimal (10,389 lines total)
 
-**What marga gives you:**
+**What marg gives you:**
 1. ✅ OpenAI API (208 lines, simple)
 2. ✅ Routing (125 lines, clean)
 3. ✅ Hooks (70 lines, direct)
@@ -215,7 +215,7 @@ marga:   [██░░░░░░░░░] ~10MB
 ## Real-World Example: Your Homelab
 
 ```python
-from marga import Proxy
+from marg import Proxy
 import os
 
 # Setup
@@ -280,7 +280,7 @@ dependencies = [
 ]
 ```
 
-### marga
+### marg
 ```toml
 dependencies = [
     "fastapi>=0.100.0",   # ← Relaxed version
@@ -293,15 +293,15 @@ dependencies = [
 ## Testing
 
 ```bash
-$ pytest marga/test_marga.py -v
+$ pytest marg/test_marg.py -v
 
-test_marga.py::test_basic_routing ✓
-test_marga.py::test_custom_router ✓
-test_marga.py::test_before_hooks ✓
-test_marga.py::test_after_hooks ✓
-test_marga.py::test_usage_tracking ✓
-test_marga.py::test_least_used_routing ✓
-test_marga.py::test_token_estimation ✓
+test_marg.py::test_basic_routing ✓
+test_marg.py::test_custom_router ✓
+test_marg.py::test_before_hooks ✓
+test_marg.py::test_after_hooks ✓
+test_marg.py::test_usage_tracking ✓
+test_marg.py::test_least_used_routing ✓
+test_marg.py::test_token_estimation ✓
 
 7 passed in 0.25s
 ```
@@ -312,10 +312,10 @@ All core functionality tested and working.
 
 1. **README.md** - Project overview
 2. **QUICKSTART.md** - Get started in 60 seconds
-3. **COMPARISON.md** - Detailed margAI vs marga
+3. **COMPARISON.md** - Detailed margAI vs marg
 4. **SUMMARY.md** - Project summary
 5. **examples/basic.py** - Working example
-6. **tests/test_marga.py** - Test suite
+6. **tests/test_marg.py** - Test suite
 
 ## The Verdict
 
@@ -323,7 +323,7 @@ All core functionality tested and working.
 
 **Answer**: Yes. You were carrying 10,389 lines when you needed 509.
 
-**Solution**: marga - मार्ग (the path)
+**Solution**: marg - मार्ग (the path)
 - 95% smaller
 - 37% faster imports
 - 75% faster requests
@@ -342,7 +342,7 @@ All core functionality tested and working.
 >  but when there is nothing left to take away."
 > — Antoine de Saint-Exupéry
 
-**marga is margAI with nothing left to take away.**
+**marg is margAI with nothing left to take away.**
 
 ---
 

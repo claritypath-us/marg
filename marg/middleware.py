@@ -3,7 +3,7 @@
 Two authentication styles are supported because two client families exist:
 
 * :class:`ContextMiddleware` - the default. Requires a bearer token, maps it to
-  a request context (see :mod:`marga.contexts`), and lets the caller select
+  a request context (see :mod:`marg.contexts`), and lets the caller select
   another context only when that token is explicitly allowed to.
 * :class:`BearerAuthMiddleware` - a single shared token with no context
   concept, kept for direct use and for deployments that predate contexts.
@@ -20,8 +20,9 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.cors import CORSMiddleware
 
+from ._compat import LEGACY_CONTEXT_HEADER
 from .contexts import CONTEXT_HEADER, CONTEXT_PATH_PREFIX, ContextResolver
-from .errors import MargaError, error_payload_for_path, http_status_for
+from .errors import MargError, error_payload_for_path, http_status_for
 
 #: Endpoints reachable without a key (probes, docs, static metadata).
 DEFAULT_PUBLIC_PATHS = frozenset({"/", "/health", "/docs", "/redoc", "/openapi.json"})
@@ -75,7 +76,7 @@ def split_context_prefix(path: str) -> tuple[str, str]:
 class ContextMiddleware(BaseHTTPMiddleware):
     """Authenticate the caller and attach its request context.
 
-    Runs before routing so every endpoint sees ``request.state.marga_context``.
+    Runs before routing so every endpoint sees ``request.state.marg_context``.
     Errors are rendered in the envelope of the ingress API, because an
     Anthropic SDK cannot parse an OpenAI error body.
     """
@@ -129,7 +130,7 @@ class ContextMiddleware(BaseHTTPMiddleware):
             request.scope["path"] = stripped
 
         if stripped in self.public_paths:
-            request.state.marga_context = self.resolver.default
+            request.state.marg_context = self.resolver.default
             return await call_next(request)
 
         await self._ensure_tokens()
@@ -139,11 +140,15 @@ class ContextMiddleware(BaseHTTPMiddleware):
         # is ignored rather than honoured.
         requested = ""
         if self.resolver.required:
-            requested = request.headers.get(CONTEXT_HEADER, "").strip() or path_context
+            requested = (
+                request.headers.get(CONTEXT_HEADER, "").strip()
+                or request.headers.get(LEGACY_CONTEXT_HEADER, "").strip()
+                or path_context
+            )
 
         try:
             context = self.resolver.resolve(extract_token(request.headers), requested or None)
-        except MargaError as exc:
+        except MargError as exc:
             status_code = http_status_for(exc)
             headers = {"WWW-Authenticate": "Bearer"} if status_code == 401 else {}
             return JSONResponse(
@@ -154,7 +159,7 @@ class ContextMiddleware(BaseHTTPMiddleware):
                 headers=headers,
             )
 
-        request.state.marga_context = context
+        request.state.marg_context = context
         return await call_next(request)
 
 
@@ -255,12 +260,12 @@ def add_cors(app: FastAPI, origins: list[str] | None = None) -> None:
 
 
 def get_auth_token() -> str | None:
-    """Read bearer auth token from MARGA_AUTH_TOKEN environment variable.
+    """Read bearer auth token from MARG_AUTH_TOKEN environment variable.
 
     Returns:
         Token string or None if not set.
     """
-    return os.getenv("MARGA_AUTH_TOKEN", "").strip() or None
+    return os.getenv("MARG_AUTH_TOKEN", "").strip() or None
 
 
 def get_cors_origins() -> list[str] | None:

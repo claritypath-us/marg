@@ -1,6 +1,6 @@
 """Configuration loaders for ``Proxy.from_toml()`` and ``Proxy.from_env()``.
 
-Parse TOML files or environment variables into a :class:`~marga.proxy.Proxy`
+Parse TOML files or environment variables into a :class:`~marg.proxy.Proxy`
 instance with backends, routing strategy, and hooks configured.
 
 Vault credentials are loaded from:
@@ -81,7 +81,7 @@ def proxy_from_toml(path: str | Path, **overrides: Any) -> "Proxy":  # noqa: F82
     _load_vault_env()
 
     # Extract optional proxy-level settings
-    name = config.get("name", overrides.pop("name", "marga"))
+    name = config.get("name", overrides.pop("name", "marg"))
     vault_context = config.get("vault_context", name)
     contexts = config.get("contexts", {})
     default_context = config.get("default_context", "")
@@ -96,10 +96,10 @@ def proxy_from_env(**overrides: Any) -> "Proxy":  # noqa: F821
     """Build a Proxy from environment variables.
 
     Checks for:
-    - ``MARGA_CONFIG``: path to a TOML file (delegates to proxy_from_toml)
-    - ``MARGA_BACKENDS``: JSON object mapping backend names to config dicts
-    - ``MARGA_CONTEXTS``: JSON object parsed like the TOML ``[contexts]`` table
-    - ``MARGA_DEFAULT_CONTEXT``: context served when no key is presented
+    - ``MARG_CONFIG``: path to a TOML file (delegates to proxy_from_toml)
+    - ``MARG_BACKENDS``: JSON object mapping backend names to config dicts
+    - ``MARG_CONTEXTS``: JSON object parsed like the TOML ``[contexts]`` table
+    - ``MARG_DEFAULT_CONTEXT``: context served when no key is presented
 
     Vault credentials are loaded from VAULT_URL/VAULT_TOKEN environment variables
     or ~/docker/stack/.env if not already set.
@@ -111,7 +111,7 @@ def proxy_from_env(**overrides: Any) -> "Proxy":  # noqa: F821
         Configured Proxy instance.
 
     Raises:
-        ValueError: When neither MARGA_CONFIG nor MARGA_BACKENDS is set, or a
+        ValueError: When neither MARG_CONFIG nor MARG_BACKENDS is set, or a
             JSON variable is malformed.
     """
     from .proxy import Proxy
@@ -120,31 +120,31 @@ def proxy_from_env(**overrides: Any) -> "Proxy":  # noqa: F821
     _load_vault_env()
 
     # Option 1: TOML file path
-    config_path = os.getenv("MARGA_CONFIG")
+    config_path = os.getenv("MARG_CONFIG")
     if config_path:
         return proxy_from_toml(config_path, **overrides)
 
     # Option 2: JSON backends
-    backends_json = os.getenv("MARGA_BACKENDS")
+    backends_json = os.getenv("MARG_BACKENDS")
     if backends_json:
         try:
             backends = json.loads(backends_json)
         except json.JSONDecodeError as e:
-            raise ValueError(f"MARGA_BACKENDS is not valid JSON: {e}") from e
+            raise ValueError(f"MARG_BACKENDS is not valid JSON: {e}") from e
 
         if not isinstance(backends, dict):
-            raise ValueError("MARGA_BACKENDS must be a JSON object")
+            raise ValueError("MARG_BACKENDS must be a JSON object")
 
-        name = os.getenv("MARGA_NAME", "marga")
-        vault_context = os.getenv("MARGA_VAULT_CONTEXT", name)
-        contexts = _json_object_env("MARGA_CONTEXTS")
-        default_context = os.getenv("MARGA_DEFAULT_CONTEXT", "").strip() or None
+        name = os.getenv("MARG_NAME", "marg")
+        vault_context = os.getenv("MARG_VAULT_CONTEXT", name)
+        contexts = _json_object_env("MARG_CONTEXTS")
+        default_context = os.getenv("MARG_DEFAULT_CONTEXT", "").strip() or None
         overrides.setdefault("contexts", contexts)
         overrides.setdefault("default_context", default_context)
         return Proxy(name=name, backends=backends, vault_context=vault_context, **overrides)
 
     raise ValueError(
-        "No configuration found. Set MARGA_CONFIG (TOML path) or MARGA_BACKENDS (JSON object)"
+        "No configuration found. Set MARG_CONFIG (TOML path) or MARG_BACKENDS (JSON object)"
     )
 
 

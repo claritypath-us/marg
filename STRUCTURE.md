@@ -1,7 +1,7 @@
-# marga Repository Structure
+# marg Repository Structure
 
 ```
-marga/                         # repository root
+marg/                         # repository root
 ├── .git/                      # Git repository
 ├── .gitignore                 # Python/IDE/local-config ignores
 │
@@ -18,21 +18,21 @@ marga/                         # repository root
 ├── docs/
 │   └── contexts.md            # Request contexts: design + client recipes
 │
-├── pyproject.toml             # Package config (hatchling, `marga` entry point)
+├── pyproject.toml             # Package config (hatchling, `marg` entry point)
 ├── uv.lock                    # Dependency lock
-├── marga.toml.example         # Config template (copy to marga.toml; untracked)
+├── marg.toml.example         # Config template (copy to marg.toml; untracked)
 │
 ├── Dockerfile                 # Container image (binds 127.0.0.1:8010)
 ├── docker-compose.yml         # Compose service, env from env_file
 ├── worker.py                  # Cloudflare Worker entry point
 ├── wrangler.toml              # Cloudflare Worker config
 │
-├── marga/                     # THE PYTHON PACKAGE (import marga)
+├── marg/                     # THE PYTHON PACKAGE (import marg)
 │   ├── __init__.py            # Package exports
 │   ├── _version.py            # Version string
 │   ├── _util.py               # Shared helpers
-│   ├── cli.py                 # `marga` command line (serve, ...)
-│   ├── config.py              # marga.toml / JSON backend loading
+│   ├── cli.py                 # `marg` command line (serve, ...)
+│   ├── config.py              # marg.toml / JSON backend loading
 │   ├── contexts.py            # Request contexts + token resolution
 │   ├── vault.py               # worker-env vault client
 │   ├── models.py              # Pydantic request/response models
@@ -50,17 +50,17 @@ marga/                         # repository root
 ├── examples/
 │   └── basic.py               # Working example
 └── tests/
-    ├── test_marga.py          # Core routing, hooks, accounting
+    ├── test_marg.py          # Core routing, hooks, accounting
     ├── test_contexts.py       # Context isolation, selectors, tokens
     └── test_compat.py         # OpenAI / Anthropic / embeddings surfaces
 ```
 
 ## Notes
 
-- The inner `marga/` directory is the importable package. `pyproject.toml`
-  (`packages = ["marga"]`), the Dockerfile (`COPY marga ./marga`) and the
-  `marga` console script all depend on it; it is not a duplicate of the root.
-- `marga.toml` is local configuration and is gitignored. Secrets are never
+- The inner `marg/` directory is the importable package. `pyproject.toml`
+  (`packages = ["marg"]`), the Dockerfile (`COPY marg ./marg`) and the
+  `marg` console script all depend on it; it is not a duplicate of the root.
+- `marg.toml` is local configuration and is gitignored. Secrets are never
   stored there: backends reference vault keys through `api_key_secret`.
 - Generated directories (`.venv/`, `__pycache__/`, `.pytest_cache/`,
   `.ruff_cache/`) are gitignored.

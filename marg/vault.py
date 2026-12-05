@@ -7,7 +7,7 @@ thing an app stores locally is the two vault credentials themselves
 (``VAULT_URL`` / ``VAULT_TOKEN``).
 
 This module is a small async client for that HTTP API. It deliberately does
-not depend on the ``worker_env`` package (which is not on PyPI), so marga can
+not depend on the ``webenv`` package (which is not on PyPI), so marg can
 be published and bundled for Cloudflare Python Workers without pulling a
 private dependency.
 
@@ -16,11 +16,11 @@ Wire format (see vault ``README.md``)::
     GET {VAULT_URL}/secrets/{context}/{key}
     Authorization: Bearer {VAULT_TOKEN}
 
-    -> 200 {"context": "marga", "key": "KEY_OPENAI", "value": "sk-...", ...}
+    -> 200 {"context": "marg", "key": "KEY_OPENAI", "value": "sk-...", ...}
     -> 401 {"detail": "..."}   token rejected
     -> 404 {"detail": "..."}   key absent, even after default-context fallback
 
-Contexts are named after the app (lowercased, joined): marga uses ``marga``.
+Contexts are named after the app (lowercased, joined): marg uses ``marg``.
 Missing keys fall back to the shared default context server-side, so
 cross-app secrets only need to exist once.
 """
@@ -33,10 +33,11 @@ from typing import Any
 
 import httpx
 
+from ._compat import LEGACY_VAULT_CONTEXT
 from .errors import SecretNotFoundError, VaultError, VaultNotConfiguredError
 
-DEFAULT_CONTEXT = "marga"
-CONTEXT_ENV = "MARGA_VAULT_CONTEXT"
+DEFAULT_CONTEXT = "marg"
+CONTEXT_ENV = "MARG_VAULT_CONTEXT"
 URL_ENV = "VAULT_URL"
 TOKEN_ENV = "VAULT_TOKEN"
 HEALTH_PATH = "/health"
@@ -73,7 +74,7 @@ class VaultClient:
         Args:
             base_url: Vault origin; a trailing ``/`` is tolerated.
             token: Bearer token sent as ``Authorization``.
-            context: Default context for lookups (``marga`` by convention).
+            context: Default context for lookups (``marg`` by convention).
             timeout: Per-request timeout in seconds.
             cache: Cache successful lookups in memory for the client's life.
             retries: Extra attempts for transient network/5xx failures.
@@ -108,8 +109,8 @@ class VaultClient:
         """Build a client from environment variables.
 
         Args:
-            context: Explicit context; falls back to ``MARGA_VAULT_CONTEXT``
-                and then ``"marga"``.
+            context: Explicit context; falls back to ``MARG_VAULT_CONTEXT``
+                and then ``"marg"``.
             url_var: Environment variable holding the vault origin.
             token_var: Environment variable holding the bearer token.
             context_var: Environment variable holding the default context.
@@ -170,9 +171,18 @@ class VaultClient:
         if self._cache_enabled and not refresh and cache_key in self._cache:
             return self._cache[cache_key]
 
-        response = await self._request(
-            "GET", f"{SECRETS_PATH}/{resolved}/{key}", not_found=(resolved, key)
-        )
+        try:
+            response = await self._request(
+                "GET", f"{SECRETS_PATH}/{resolved}/{key}", not_found=(resolved, key)
+            )
+        except SecretNotFoundError as missing:
+            if resolved != DEFAULT_CONTEXT:
+                raise
+            # Secrets saved before the rename may live only in the legacy context.
+            try:
+                return await self.get(key, context=LEGACY_VAULT_CONTEXT, refresh=refresh)
+            except SecretNotFoundError:
+                raise missing from None
         payload = _json_object(response, source=cache_key)
         value = payload.get("value")
         if not isinstance(value, str) or value == "":

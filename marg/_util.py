@@ -1,7 +1,7 @@
 """Internal async helpers shared across the framework.
 
 Kept private (leading underscore) so it does not appear in the public API
-surface documented in :mod:`marga`.
+surface documented in :mod:`marg`.
 """
 
 from __future__ import annotations
@@ -48,10 +48,10 @@ async def call_maybe_async(fn: Any, *args: Any, **kwargs: Any) -> Any:
 
 
 def detect_runtime() -> Runtime:
-    """Detect whether marga is running locally or in the cloud.
+    """Detect whether marg is running locally or in the cloud.
 
     Detection order:
-    1. ``MARGA_RUNTIME`` env var override (``"local"`` or ``"cloud"``)
+    1. ``MARG_RUNTIME`` env var override (``"local"`` or ``"cloud"``)
     2. ``sys.platform == "emscripten"`` → cloud (Cloudflare Workers pyodide)
     3. Try importing ``js`` module → cloud (pyodide environment)
     4. Default → local
@@ -62,12 +62,12 @@ def detect_runtime() -> Runtime:
     Example:
         >>> detect_runtime()
         'local'
-        >>> os.environ["MARGA_RUNTIME"] = "cloud"
+        >>> os.environ["MARG_RUNTIME"] = "cloud"
         >>> detect_runtime()
         'cloud'
     """
     # Explicit override
-    override = os.getenv("MARGA_RUNTIME", "").lower()
+    override = os.getenv("MARG_RUNTIME", "").lower()
     if override in ("local", "cloud"):
         return override  # type: ignore[return-value]
 

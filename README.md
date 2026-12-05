@@ -1,4 +1,4 @@
-# marga
+# marg
 
 **मार्ग (mārga)** - Sanskrit for "path" or "route"
 
@@ -30,10 +30,10 @@ pip install -e .
 Copy the example config:
 
 ```bash
-cp marga.toml.example marga.toml
+cp marg.toml.example marg.toml
 ```
 
-Edit `marga.toml` with your backends:
+Edit `marg.toml` with your backends:
 
 ```toml
 [backends.llama]
@@ -67,25 +67,25 @@ chmod 600 ~/docker/stack/.env
 
 ```bash
 # CLI
-marga serve --config marga.toml --port 8010
+marg serve --config marg.toml --port 8010
 
 # Or programmatically
 python -c "
-from marga import Proxy
-proxy = Proxy.from_toml('marga.toml')
+from marg import Proxy
+proxy = Proxy.from_toml('marg.toml')
 proxy.serve(port=8010)
 "
 ```
 
 ## Runtime Detection
 
-marga auto-detects whether it's running locally or in the cloud:
+marg auto-detects whether it's running locally or in the cloud:
 
 - **Local runtime**: All backends available, loopback addresses work
 - **Cloud runtime** (Cloudflare Workers): Loopback backends auto-disabled
 
 Detection:
-1. `MARGA_RUNTIME` env override (`local` or `cloud`)
+1. `MARG_RUNTIME` env override (`local` or `cloud`)
 2. `sys.platform == "emscripten"` → cloud
 3. `import js` succeeds → cloud (pyodide)
 4. Default → local
@@ -127,13 +127,13 @@ Check status: `GET http://localhost:8010/health`
 ### Local (Docker)
 
 ```bash
-cd ~/codebox/marga
+cd ~/codebox/claritypath/marg
 
 # Build and run
 docker compose up -d
 
 # Check logs
-docker logs -f marga
+docker logs -f marg
 
 # Access at http://127.0.0.1:8010
 ```
@@ -144,20 +144,20 @@ docker logs -f marga
 # Set secrets (one-time)
 wrangler secret put VAULT_URL
 wrangler secret put VAULT_TOKEN
-wrangler secret put MARGA_AUTH_TOKEN  # Optional: bearer token for public access
+wrangler secret put MARG_AUTH_TOKEN  # Optional: bearer token for public access
 
 # Set backends config as JSON
-wrangler secret put MARGA_BACKENDS
+wrangler secret put MARG_BACKENDS
 # Paste: {"anthropic":{"base_url":"https://api.anthropic.com/v1","api_key_secret":"KEY_ANTHROPIC",...}}
 
 # Deploy
 uv run --with cloudflare-workers pywrangler deploy
 
-# Access at https://marga.your-subdomain.workers.dev
+# Access at https://marg.your-subdomain.workers.dev
 ```
 
 Worker automatically:
-- Detects cloud runtime (`MARGA_RUNTIME=cloud`)
+- Detects cloud runtime (`MARG_RUNTIME=cloud`)
 - Disables loopback backends (127.0.0.1, localhost)
 - Routes httpx over JS fetch (pyodide.http patch)
 - Reads vault credentials from wrangler secrets
@@ -186,7 +186,7 @@ curl http://localhost:8010/v1/models
 # Messages API
 curl -X POST http://localhost:8010/v1/messages \
   -H "Content-Type: application/json" \
-  -H "x-api-key: your-marga-auth-token" \
+  -H "x-api-key: your-marg-auth-token" \
   -d '{
     "model": "claude-sonnet-5-5",
     "max_tokens": 1024,
@@ -195,7 +195,7 @@ curl -X POST http://localhost:8010/v1/messages \
 
 # Token counting (called by Claude Code on startup)
 curl -X POST http://localhost:8010/v1/messages/count_tokens \
-  -H "x-api-key: your-marga-auth-token" \
+  -H "x-api-key: your-marg-auth-token" \
   -H "Content-Type: application/json" \
   -d '{"model": "claude-sonnet-5-5", "messages": [{"role": "user", "content": "Hello"}]}'
 ```
@@ -208,7 +208,7 @@ clients work unchanged.
 
 ```bash
 curl -X POST http://localhost:8010/v1/embeddings \
-  -H "Authorization: Bearer your-marga-key" \
+  -H "Authorization: Bearer your-marg-key" \
   -H "Content-Type: application/json" \
   -d '{"model": "text-embedding-3-small", "input": ["one", "two"]}'
 ```
@@ -235,10 +235,10 @@ curl http://localhost:8010/
 
 ## Authentication and contexts
 
-### Generating a marga API key
+### Generating a marg API key
 
-marga does not mint keys itself. A marga key is just a high-entropy bearer
-token you create once and store where your clients (and marga) can read it.
+marg does not mint keys itself. A marg key is just a high-entropy bearer
+token you create once and store where your clients (and marg) can read it.
 The worker-env vault ships a generator:
 
 ```bash
@@ -246,17 +246,17 @@ uv run vault gentoken
 # -> {"bearer_token": "AbC...44chars...", "next_steps": [...]}
 ```
 
-Copy the `bearer_token` value into `MARGA_AUTH_TOKEN` (single tenant) or into
+Copy the `bearer_token` value into `MARG_AUTH_TOKEN` (single tenant) or into
 the vault CSV for a context (multi-tenant), and hand the same value to your
 client. Regenerate and rotate it the same way you would any other secret.
 
 ### Single tenant
 
-Set `MARGA_AUTH_TOKEN` to require bearer authentication:
+Set `MARG_AUTH_TOKEN` to require bearer authentication:
 
 ```bash
-export MARGA_AUTH_TOKEN=$(uv run vault gentoken | python3 -c 'import sys,json;print(json.load(sys.stdin)["bearer_token"])')
-marga serve
+export MARG_AUTH_TOKEN=$(uv run vault gentoken | python3 -c 'import sys,json;print(json.load(sys.stdin)["bearer_token"])')
+marg serve
 ```
 
 Clients send token as:
@@ -272,14 +272,14 @@ context resolves its own keys from its own `worker-env` vault context:
 
 ```toml
 [contexts.personal]
-vault_context = "marga"                    # your own accounts
-token_secret  = "MARGA_TOKEN_PERSONAL"
+vault_context = "marg"                    # your own accounts
+token_secret  = "MARG_TOKEN_PERSONAL"
 default       = true                      # serves callers with no key
 allow         = ["nonprofit"]             # may also select the org context
 
 [contexts.nonprofit]
 vault_context = "nonprofit"                # the org's accounts
-token_secret  = "MARGA_TOKEN_NONPROFIT"
+token_secret  = "MARG_TOKEN_NONPROFIT"
 
 [backends.opencode]
 base_url       = "https://opencode.ai/v1"
@@ -287,7 +287,7 @@ api_key_secret = "KEY_OPENCODE"            # one block, N accounts
 ```
 
 Because the backend is not pinned to a context, `KEY_OPENCODE` is read as
-`marga/KEY_OPENCODE` for your key and `nonprofit/KEY_OPENCODE` for the org's.
+`marg/KEY_OPENCODE` for your key and `nonprofit/KEY_OPENCODE` for the org's.
 Failover, usage accounting and `/v1/models` are all per context, so one
 account's traffic can never spill onto the other's card.
 
@@ -296,7 +296,7 @@ Three ways to pick a context, in precedence order:
 | Selector | Use it when |
 |---|---|
 | the API key itself | always - every client already sends it |
-| `X-Marga-Context: <name>` | the client supports custom headers; the key must be allowed to select that context |
+| `X-Marg-Context: <name>` | the client supports custom headers; the key must be allowed to select that context |
 | `/c/<name>/v1/...` base URL | the client only lets you change the base URL |
 
 Full details and client recipes: [`docs/contexts.md`](docs/contexts.md).
@@ -312,15 +312,15 @@ export ALLOWED_ORIGINS="*"
 # Allow specific origins
 export ALLOWED_ORIGINS="https://chat.example.com,http://localhost:3000"
 
-marga serve
+marg serve
 ```
 
 ## Routing Strategies
 
 ```python
-from marga import Proxy, least_used, round_robin, cheapest, budget
+from marg import Proxy, least_used, round_robin, cheapest, budget
 
-proxy = Proxy.from_toml("marga.toml")
+proxy = Proxy.from_toml("marg.toml")
 
 # Built-in strategies
 proxy.route(least_used())  # Fewest calls
@@ -378,12 +378,12 @@ Add to `librechat.yaml`:
 ```yaml
 endpoints:
   custom:
-    - name: 'marga'
+    - name: 'marg'
       apiKey: "not-needed"
       baseURL: "http://127.0.0.1:8010/v1"
       models:
         fetch: true
-      modelDisplayLabel: 'marga (Routing Proxy)'
+      modelDisplayLabel: 'marg (Routing Proxy)'
 ```
 
 ### open-notebook
@@ -437,7 +437,7 @@ uv run ruff format
 uv run ruff check --fix
 
 # Local server with reload
-marga serve --reload --port 8010
+marg serve --reload --port 8010
 ```
 
 ## Size
@@ -450,3 +450,23 @@ marga serve --reload --port 8010
 ## License
 
 [Your License Here]
+
+## Run your own proxy
+
+Anyone can run an independent marg proxy on their own Cloudflare account:
+
+```bash
+uv tool install "marg @ git+https://github.com/claritypath-us/marg@v0.3.0"
+marg init-worker my-proxy --name my-proxy
+```
+
+`init-worker` writes a Cloudflare Python Worker project pinned to this marg
+release (entrypoint, `wrangler.toml`, `pyproject.toml`, `package.json`,
+`DEPLOY.md`). It reads provider keys from your own webenv vault
+(`webenv init-worker`), in a vault context named after the Worker.
+
+To use marg as a library in another project:
+
+```bash
+uv add "marg @ git+https://github.com/claritypath-us/marg@v0.3.0"
+```
