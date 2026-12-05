@@ -1,6 +1,6 @@
 [project]
 name = "marg"
-version = "0.3.0"
+version = "0.3.1"
 description = "Ultra-minimal LLM routing proxy - मार्ग (path/route)"
 authors = [{name = "Vish Ganapathy"}]
 requires-python = ">=3.11"

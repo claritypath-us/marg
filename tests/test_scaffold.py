@@ -29,7 +29,8 @@ def test_scaffold_writes_independent_project(tmp_path: Path) -> None:
     assert wrangler["vars"]["MARG_VAULT_CONTEXT"] == "acme-proxy"
     assert not {"VAULT_TOKEN", "MARG_AUTH_TOKEN"} & set(wrangler["vars"])
     project = tomllib.loads((target / "pyproject.toml").read_text())
-    assert project["project"]["dependencies"] == [f"marg @ git+{REPO_URL}@v{__version__}"]
+    wheel = f"{REPO_URL}/releases/download/v{__version__}/marg-{__version__}-py3-none-any.whl"
+    assert project["project"]["dependencies"] == [f"marg @ {wheel}"]
     assert (target / "worker.py").read_text() == worker_source()
 
 

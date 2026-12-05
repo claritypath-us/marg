@@ -2,7 +2,7 @@
 
 ``marg init-worker <dir>`` writes an independent Cloudflare Python Worker
 project: the Worker entrypoint shipped with this package, a ``wrangler.toml``,
-a ``pyproject.toml`` that installs this exact marg release from GitHub, a
+a ``pyproject.toml`` that installs this exact marg release wheel from GitHub, a
 ``package.json`` pinning wrangler, a ``.gitignore`` and ``DEPLOY.md``. The new
 Worker has its own name, secrets and vault context; nothing is shared with any
 other deployment.
@@ -50,7 +50,8 @@ version = "0.1.0"
 description = "Self-hosted marg LLM routing proxy on Cloudflare Workers"
 requires-python = ">=3.12"
 dependencies = [
-    "marg @ git+{repo}@v{version}",
+    # Python Workers install pre-built wheels only, so pin the release wheel.
+    "marg @ {repo}/releases/download/v{version}/marg-{version}-py3-none-any.whl",
 ]
 
 [dependency-groups]
@@ -74,7 +75,8 @@ vault context. It runs marg {version} from {repo}.
 
 1. Have a webenv vault of your own (`webenv init-worker`) and add a context
    CSV named `{name}.secrets.csv` with your provider keys, e.g. `KEY_OPENAI`.
-2. Install tooling: `uv sync` and `npm install`
+2. Install tooling: `uv sync` and `npm install` (pywrangler needs uv 0.13.4 or newer;
+   run `uv self update` if `uv --version` is older)
 3. Sign in and confirm the account: `npx wrangler login`, `npx wrangler whoami`
 4. Set the Worker secrets (see the comments in `wrangler.toml`):
    `npx wrangler secret put VAULT_URL`, `VAULT_TOKEN`, `MARG_BACKENDS`,
@@ -83,7 +85,9 @@ vault context. It runs marg {version} from {repo}.
    then runs wrangler)
 6. Check it: `curl https://{name}.<your-subdomain>.workers.dev/health`
 
-To upgrade marg, change the tag in `pyproject.toml` and deploy again.
+To upgrade marg, change the version in the wheel URL in `pyproject.toml` and deploy
+again. The Worker bundles marg with FastAPI and pydantic (about 9 MB compressed),
+which needs a Workers paid plan; the free plan's size limit is smaller.
 """
 
 

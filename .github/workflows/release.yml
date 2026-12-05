@@ -1,0 +1,26 @@
+name: release
+
+# Build the wheel and sdist for a version tag and attach them to a GitHub
+# release. Wheel URLs from releases are what Cloudflare Python Workers install
+# (they accept pre-built wheels only).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Build
+        run: uv build
+      - name: Tag must match the package version
+        run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
+      - name: Publish release
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

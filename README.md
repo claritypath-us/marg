@@ -456,7 +456,7 @@ marg serve --reload --port 8010
 Anyone can run an independent marg proxy on their own Cloudflare account:
 
 ```bash
-uv tool install "marg @ git+https://github.com/claritypath-us/marg@v0.3.0"
+uv tool install "marg @ git+https://github.com/claritypath-us/marg@v0.3.1"
 marg init-worker my-proxy --name my-proxy
 ```
 
@@ -468,5 +468,5 @@ release (entrypoint, `wrangler.toml`, `pyproject.toml`, `package.json`,
 To use marg as a library in another project:
 
 ```bash
-uv add "marg @ git+https://github.com/claritypath-us/marg@v0.3.0"
+uv add "marg @ git+https://github.com/claritypath-us/marg@v0.3.1"
 ```
