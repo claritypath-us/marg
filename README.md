@@ -11,7 +11,8 @@
 - 🔐 **Vault integration** - API keys from worker-env vault, never in config files
 - 🚀 **Dual deploy** - same code runs locally and on Cloudflare Workers
 - 📡 **Backend availability** - auto-probes backends, filters unreachable ones
-- ⚡ **Automatic failover** - tries next backend when primary fails
+- ⚡ **Automatic failover** - tries the next backend when one fails; a request that names a configured model only fails over to backends serving that same model
+- 💤 **Scale-to-zero backends** - waits out cold starts (`cold_start_timeout`) and supports multi-part credentials (`header_secrets`)
 - 🪝 **Prompt hooks** - inject RAG context, modify responses
 - 📊 **Usage tracking** - per-backend calls, tokens, cost accounting
 

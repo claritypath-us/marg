@@ -201,6 +201,30 @@ class AllBackendsFailedError(MargError):
         super().__init__(f"All backends failed: {summary}")
 
 
+#: Upstream statuses that describe the caller's own request and are passed on.
+#: 401/403 are excluded: they concern marg's provider key, not the caller's.
+_CLIENT_FAULT_STATUSES = frozenset({400, 404, 413, 422, 429})
+
+
+def _upstream_status(error: AllBackendsFailedError) -> int:
+    """Choose the status to report once every attempt has failed.
+
+    Args:
+        error: Failure listing each attempt.
+
+    Returns:
+        The upstream status when every attempt failed with the same
+        request-related status, otherwise 502.
+    """
+    statuses = {
+        getattr(getattr(attempt.cause, "response", None), "status_code", 0)
+        for attempt in error.attempts
+    }
+    if len(statuses) == 1 and statuses <= _CLIENT_FAULT_STATUSES:
+        return statuses.pop()
+    return 502
+
+
 def http_status_for(error: Exception) -> int:
     """Map a marg exception to the HTTP status code the proxy should return.
 
@@ -208,8 +232,8 @@ def http_status_for(error: Exception) -> int:
         error: Exception raised while serving a request.
 
     Returns:
-        HTTP status code (400, 401, 403, 429, 502, 503) or 500 for
-        unclassified errors.
+        HTTP status code (400, 401, 403, 429, 502, 503), the upstream status
+        when it describes the caller's request, or 500 for unclassified errors.
     """
     if isinstance(error, UnknownBackendError):
         return 400
@@ -222,7 +246,7 @@ def http_status_for(error: Exception) -> int:
     if isinstance(error, BudgetExhaustedError):
         return 429
     if isinstance(error, AllBackendsFailedError):
-        return 502
+        return _upstream_status(error)
     if isinstance(error, NoBackendsForContextError):
         return 503
     return 500

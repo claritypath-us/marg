@@ -61,6 +61,9 @@ vault_context = "marg"
 #     vault context, so ONE block serves every account; "shared" always reads
 #     vault_context; any other value pins the backend to that context
 #   - vault_context: fixed vault context for this backend's key
+#   - header_secrets: header name -> vault key, for multi-part credentials
+#   - timeout: request timeout in seconds (default 60)
+#   - cold_start_timeout: seconds to keep retrying HTTP 503 (default 0, off)
 #   - capabilities: ["chat"] (default) or ["embeddings"]
 #   - advertise: model ids to publish in /v1/models for pass-through backends
 
@@ -70,6 +73,16 @@ vault_context = "marg"
 base_url = "http://127.0.0.1:8080/v1"
 models = ["qwen2.5-coder:7b", "llama3.2:3b"]
 cost_per_1k_tokens = 0.0
+
+# Buddhi: self-hosted vLLM on Modal that scales to zero. Each Buddhi model has
+# its own URL, so declare one backend per model.
+# [backends.buddhi]
+# base_url = "https://<your-modal-url>/v1"
+# models = ["qwen35-9b-awq"]
+# vault_context = "buddhi"
+# header_secrets = { Modal-Key = "MODAL_PROXY_MARGA_ID", Modal-Secret = "MODAL_PROXY_MARGA_SECRET" }
+# timeout = 600               # long generations
+# cold_start_timeout = 900    # keep retrying 503 while the GPU boots
 
 [backends.anthropic]
 # Anthropic Claude API

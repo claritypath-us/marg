@@ -9,7 +9,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.10.7 /uv /usr/local/bin/uv
 # Copy project files
 COPY pyproject.toml uv.lock ./
 COPY marg ./marg
-COPY README.md ./
+COPY README.md worker.py ./
 
 # Install dependencies
 RUN uv sync --frozen --no-dev
@@ -22,4 +22,5 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD /app/.venv/bin/python -c "import httpx; httpx.get('http://127.0.0.1:8010/health', timeout=2.0).raise_for_status()" || exit 1
 
 # Run marg (bind to loopback per homelab networking rule)
-CMD ["uv", "run", "marg", "serve", "--host", "127.0.0.1", "--port", "8010"]
+USER nobody
+CMD ["/app/.venv/bin/marg", "serve", "--host", "127.0.0.1", "--port", "8010"]

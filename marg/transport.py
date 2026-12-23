@@ -12,7 +12,10 @@ OpenAI-compatible route, ...) works unchanged.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
+import time
 from typing import Any, AsyncIterator, Mapping
 
 import httpx
@@ -20,6 +23,46 @@ import httpx
 from ._version import __version__
 
 USER_AGENT = f"marg/{__version__}"
+
+#: Seconds between attempts while a scale-to-zero backend is booting.
+COLD_START_INTERVAL = 5.0
+
+#: Longest upstream error body quoted in an error message, in characters.
+ERROR_BODY_LIMIT = 500
+
+logger = logging.getLogger("marg")
+
+
+async def raise_for_status(response: httpx.Response) -> None:
+    """Raise on a 4xx/5xx response, quoting the start of the upstream body.
+
+    Args:
+        response: Backend response, possibly still streaming.
+
+    Raises:
+        httpx.HTTPStatusError: When the status is 400 or above.
+    """
+    if response.status_code < 400:
+        return
+    await response.aread()
+    raise httpx.HTTPStatusError(
+        f"HTTP {response.status_code}: {response.text[:ERROR_BODY_LIMIT].strip()}",
+        request=response.request,
+        response=response,
+    )
+
+
+def _should_wait(status: int, deadline: float) -> bool:
+    """Report whether a response means "still booting" and time remains.
+
+    Args:
+        status: HTTP status returned by the backend.
+        deadline: ``time.monotonic()`` value after which retrying stops.
+
+    Returns:
+        ``True`` when the caller should sleep and try again.
+    """
+    return status == 503 and time.monotonic() + COLD_START_INTERVAL < deadline
 
 
 class Transport:
@@ -91,6 +134,45 @@ class Transport:
         """
         return f"{base_url.rstrip('/')}{path}"
 
+    async def _post_json(
+        self,
+        url: str,
+        body: dict[str, Any],
+        headers: dict[str, str],
+        timeout: float,
+        cold_start_timeout: float,
+    ) -> dict[str, Any]:
+        """POST a JSON body, waiting out a cold start, and decode the reply.
+
+        Args:
+            url: Fully qualified endpoint URL.
+            body: JSON request body.
+            headers: Complete request headers.
+            timeout: Request timeout in seconds; 0 uses the client default.
+            cold_start_timeout: Seconds to keep retrying HTTP 503.
+
+        Returns:
+            The parsed JSON object.
+
+        Raises:
+            httpx.HTTPError: On an error status or transport failure.
+            ValueError: When the response body is not a JSON object.
+        """
+        deadline = time.monotonic() + cold_start_timeout
+        while True:
+            response = await self._client.post(
+                url, json=body, headers=headers, timeout=timeout or self.timeout
+            )
+            if not _should_wait(response.status_code, deadline):
+                break
+            logger.info("%s is starting; retrying in %.0fs", url, COLD_START_INTERVAL)
+            await asyncio.sleep(COLD_START_INTERVAL)
+        await raise_for_status(response)
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise ValueError(f"Backend {url} returned non-object JSON")
+        return payload
+
     async def complete(
         self,
         base_url: str,
@@ -98,6 +180,8 @@ class Transport:
         body: dict[str, Any] | None = None,
         *,
         headers: Mapping[str, str] | None = None,
+        timeout: float = 0.0,
+        cold_start_timeout: float = 0.0,
     ) -> dict[str, Any]:
         """Send a blocking chat-completion request.
 
@@ -106,6 +190,8 @@ class Transport:
             api_key: Bearer token for the backend.
             body: OpenAI-format request body.
             headers: Extra backend-specific headers.
+            timeout: Request timeout in seconds; 0 uses the client default.
+            cold_start_timeout: Seconds to keep retrying HTTP 503; 0 disables it.
 
         Returns:
             The parsed JSON response.
@@ -115,16 +201,13 @@ class Transport:
             httpx.HTTPError: On transport failures.
             ValueError: When the response body is not a JSON object.
         """
-        response = await self._client.post(
+        return await self._post_json(
             self._url(base_url),
-            json=body or {},
-            headers=self._headers(api_key, headers),
+            body or {},
+            self._headers(api_key, headers),
+            timeout,
+            cold_start_timeout,
         )
-        response.raise_for_status()
-        payload = response.json()
-        if not isinstance(payload, dict):
-            raise ValueError(f"Backend {base_url} returned non-object JSON")
-        return payload
 
     async def embed(
         self,
@@ -133,6 +216,8 @@ class Transport:
         body: dict[str, Any] | None = None,
         *,
         headers: Mapping[str, str] | None = None,
+        timeout: float = 0.0,
+        cold_start_timeout: float = 0.0,
     ) -> dict[str, Any]:
         """Send an OpenAI-compatible embeddings request.
 
@@ -141,6 +226,8 @@ class Transport:
             api_key: Bearer token for the backend.
             body: ``{"model": ..., "input": ...}`` request body.
             headers: Extra backend-specific headers.
+            timeout: Request timeout in seconds; 0 uses the client default.
+            cold_start_timeout: Seconds to keep retrying HTTP 503; 0 disables it.
 
         Returns:
             The parsed JSON response.
@@ -150,16 +237,13 @@ class Transport:
             httpx.HTTPError: On transport failures.
             ValueError: When the response body is not a JSON object.
         """
-        response = await self._client.post(
+        return await self._post_json(
             self._url(base_url, "/embeddings"),
-            json=body or {},
-            headers=self._headers(api_key, headers),
+            body or {},
+            self._headers(api_key, headers),
+            timeout,
+            cold_start_timeout,
         )
-        response.raise_for_status()
-        payload = response.json()
-        if not isinstance(payload, dict):
-            raise ValueError(f"Backend {base_url} returned non-object JSON")
-        return payload
 
     async def stream(
         self,
@@ -168,6 +252,8 @@ class Transport:
         body: dict[str, Any] | None = None,
         *,
         headers: Mapping[str, str] | None = None,
+        timeout: float = 0.0,
+        cold_start_timeout: float = 0.0,
     ) -> AsyncIterator[bytes]:
         """Stream a chat completion as server-sent events.
 
@@ -176,6 +262,8 @@ class Transport:
             api_key: Bearer token for the backend.
             body: OpenAI-format request body (``stream`` is forced to true).
             headers: Extra backend-specific headers.
+            timeout: Request timeout in seconds; 0 uses the client default.
+            cold_start_timeout: Seconds to keep retrying HTTP 503; 0 disables it.
 
         Yields:
             Raw response bytes, normally one or more ``data:`` blocks.
@@ -188,15 +276,23 @@ class Transport:
         request_body["stream"] = True
         request_headers = self._headers(api_key, headers)
         request_headers["Accept"] = "text/event-stream"
-        async with self._client.stream(
-            "POST",
-            self._url(base_url),
-            json=request_body,
-            headers=request_headers,
-        ) as response:
-            response.raise_for_status()
-            async for chunk in response.aiter_bytes():
-                yield chunk
+        url = self._url(base_url)
+        deadline = time.monotonic() + cold_start_timeout
+        while True:
+            async with self._client.stream(
+                "POST",
+                url,
+                json=request_body,
+                headers=request_headers,
+                timeout=timeout or self.timeout,
+            ) as response:
+                if not _should_wait(response.status_code, deadline):
+                    await raise_for_status(response)
+                    async for chunk in response.aiter_bytes():
+                        yield chunk
+                    return
+            logger.info("%s is starting; retrying in %.0fs", url, COLD_START_INTERVAL)
+            await asyncio.sleep(COLD_START_INTERVAL)
 
     async def close(self) -> None:
         """Close the underlying HTTP client when this instance owns it."""
