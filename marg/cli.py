@@ -112,6 +112,7 @@ def serve(
         os.environ["MARG_CONFIG"] = config
 
     # Build app from config
+    from ._version import __version__
     from .proxy import Proxy
 
     try:
@@ -132,7 +133,7 @@ def serve(
 
     app = proxy.build_app()
 
-    print(f"Starting marg v{proxy.__class__.__module__.split('.')[0]}")
+    print(f"Starting marg v{__version__}")
     print(f"  Listening on http://{host}:{port}")
     print(f"  Backends: {', '.join(proxy.router.backends.keys())}")
     if proxy.contexts.names:

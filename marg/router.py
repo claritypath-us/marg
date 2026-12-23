@@ -47,6 +47,14 @@ class Backend:
         cost_per_1k_tokens: Blended USD price per 1000 tokens, used for cost
             accounting and the :func:`~marg.strategies.cheapest` strategy.
         headers: Extra HTTP headers sent upstream (provider-specific auth).
+        header_secrets: Header name to vault key, for providers whose
+            credential is not a single bearer token (Modal proxy tokens need
+            ``Modal-Key`` and ``Modal-Secret``). Resolved values are merged
+            into :attr:`headers`.
+        timeout: Per-request timeout in seconds; 0 uses the transport default.
+        cold_start_timeout: Seconds to keep retrying HTTP 503 before giving
+            up, for scale-to-zero backends that answer 503 while booting.
+            0 disables retrying.
         enabled: Disabled backends are skipped by every strategy.
         context: Credential scope. ``"inherit"`` (the default) makes the
             backend selectable from every context and resolves its key in the
@@ -70,6 +78,9 @@ class Backend:
     models: list[str] = field(default_factory=list)
     cost_per_1k_tokens: float = 0.0
     headers: dict[str, str] = field(default_factory=dict)
+    header_secrets: dict[str, str] = field(default_factory=dict)
+    timeout: float = 0.0
+    cold_start_timeout: float = 0.0
     enabled: bool = True
     context: str = "inherit"
     vault_context: str = ""
@@ -271,8 +282,11 @@ class Router:
         """Build the ordered failover list for a request.
 
         The primary target comes first (from the strategy), followed by the
-        remaining enabled backends - those that serve the requested model
-        first, then the rest, each group ordered by fewest calls.
+        remaining enabled backends ordered by fewest calls. When the client
+        named a configured model, only backends declaring that same model are
+        eligible: answering with a different model would be silent and could
+        move spend to another provider. Requests with an empty or unknown
+        model may fail over to any backend.
 
         Args:
             ctx: Request context.
@@ -280,6 +294,7 @@ class Router:
         Returns:
             Non-empty list of ``(backend, model)`` candidates.
         """
+        explicit = self._explicit_model(ctx.model)
         primary = await self.route(ctx)
         if not self.failover:
             return [primary]
@@ -289,8 +304,28 @@ class Router:
             exclude={primary[0].name},
         )
         candidates = [primary]
+        if explicit:
+            candidates.extend((b, explicit) for b in order if explicit in b.models)
+            return candidates
         candidates.extend((backend, self.resolve_model(backend, ctx.model)) for backend in order)
         return candidates
+
+    def _explicit_model(self, requested: str) -> str:
+        """Return the bare model id when the client named a configured target.
+
+        Args:
+            requested: Model id from the client, optionally ``backend/model``.
+
+        Returns:
+            Model id without its backend prefix, or an empty string when the
+            request is empty or names nothing this router knows.
+        """
+        head, _, rest = requested.partition("/")
+        if rest and head in self.backends:
+            return rest
+        if any(requested in backend.models for backend in self.backends.values()):
+            return requested
+        return ""
 
     async def _failover_order(self, requested: str, exclude: set[str]) -> list[Backend]:
         """Rank enabled backends for failover.
@@ -441,8 +476,8 @@ def build_backends(config: dict[str, dict[str, Any]]) -> dict[str, Backend]:
         config: Mapping of backend name to its configuration dict. Recognised
             keys: ``base_url`` (required), ``api_key``, ``api_key_secret``,
             ``api_key_env``, ``models``, ``cost_per_1k_tokens``, ``headers``,
-            ``enabled``, ``context``, ``vault_context``, ``capabilities``,
-            ``advertise``.
+            ``header_secrets``, ``timeout``, ``cold_start_timeout``, ``enabled``,
+            ``context``, ``vault_context``, ``capabilities``, ``advertise``.
 
     Returns:
         Backend table keyed by name.
@@ -470,6 +505,9 @@ def build_backends(config: dict[str, dict[str, Any]]) -> dict[str, Backend]:
             models=[str(model) for model in cfg.get("models", [])],
             cost_per_1k_tokens=float(cfg.get("cost_per_1k_tokens", 0.0)),
             headers={str(k): str(v) for k, v in cfg.get("headers", {}).items()},
+            header_secrets={str(k): str(v) for k, v in cfg.get("header_secrets", {}).items()},
+            timeout=float(cfg.get("timeout", 0.0)),
+            cold_start_timeout=float(cfg.get("cold_start_timeout", 0.0)),
             enabled=bool(cfg.get("enabled", True)),
             context=str(cfg.get("context", BACKEND_CONTEXT_INHERIT)),
             vault_context=str(cfg.get("vault_context", "")),

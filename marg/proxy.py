@@ -43,6 +43,7 @@ import asyncio
 import json
 import logging
 import os
+import time
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -114,6 +115,9 @@ _BACKEND_HEADERS = {"Cache-Control": "no-cache", "Connection": "keep-alive"}
 #: Pseudo-context accepted by ``GET /stats`` to aggregate every context.
 ALL_CONTEXTS = "all"
 
+#: Seconds before keys that failed to resolve are looked up again.
+SECRET_RETRY_INTERVAL = 10.0
+
 
 class _HookRecoveryError(Exception):
     """Internal signal: an error hook produced a replacement response.
@@ -162,7 +166,8 @@ class Proxy:
             backends: Backend configuration keyed by backend name. Each entry
                 accepts ``base_url`` (required), ``api_key``,
                 ``api_key_secret`` (vault key), ``api_key_env``, ``models``,
-                ``cost_per_1k_tokens``, ``headers``, ``enabled``, ``context``,
+                ``cost_per_1k_tokens``, ``headers``, ``header_secrets``,
+                ``timeout``, ``cold_start_timeout``, ``enabled``, ``context``,
                 ``vault_context``, ``capabilities`` and ``advertise``.
             store: Usage accounting backend; in-memory when omitted.
             strategy: Default routing strategy or route function.
@@ -222,6 +227,7 @@ class Proxy:
         self._views: dict[str, Router] = {}
         self._view_failures: dict[str, dict[str, str]] = {}
         self._resolved: set[str] = set()
+        self._retry_at: dict[str, float] = {}
         self._locks: dict[str, asyncio.Lock] = {}
         self._app: FastAPI | None = None
 
@@ -421,6 +427,19 @@ class Proxy:
             MargError: When the vault lookup fails. The caller disables the
                 backend rather than failing the whole context.
         """
+        if backend.header_secrets:
+            vault = self._vault_required()
+            resolved = {
+                header: await vault.get(
+                    key,
+                    context=self._vault_context_for_backend(backend, context),
+                    refresh=refresh,
+                )
+                for header, key in backend.header_secrets.items()
+            }
+            # A new dict: views are shallow copies that share the template's
+            # headers, and one context's credentials must not reach another.
+            backend.headers = {**backend.headers, **resolved}
         if backend.api_key and not backend.api_key_secret:
             return
         if backend.api_key_secret:
@@ -446,16 +465,19 @@ class Proxy:
 
         A missing key must not take the process down: it disables one backend,
         the failure is reported by ``/health``, and every other context keeps
-        serving. Only a context with nothing left fails, and it fails alone.
+        serving. Backends disabled here are tried again on the next call, so a
+        brief vault outage does not last until a restart. Only a context with
+        nothing left fails, and it fails alone.
 
         Args:
             view: Router view to populate.
             context: Context the view belongs to.
             refresh: Bypass the vault's in-memory cache.
         """
+        previous = self._view_failures.get(context, {})
         failures: dict[str, str] = {}
         for backend in view.backends.values():
-            if not backend.enabled:
+            if not backend.enabled and backend.name not in previous:
                 continue
             try:
                 await self._resolve_backend_secret(backend, context, refresh=refresh)
@@ -466,6 +488,8 @@ class Proxy:
                 logger.warning(
                     "Context %r: backend %r disabled (%s)", context, backend.name, reason
                 )
+            else:
+                backend.enabled = True
         self._view_failures[context] = failures
         if not any(backend.enabled for backend in view.backends.values()):
             logger.error(
@@ -475,8 +499,24 @@ class Proxy:
                 or "no backends visible from this context",
             )
 
+    def _needs_resolution(self, context: str) -> bool:
+        """Report whether a context's keys should be looked up now.
+
+        Args:
+            context: Context name.
+
+        Returns:
+            ``True`` when keys are unresolved and no retry delay is pending.
+        """
+        return context not in self._resolved and time.monotonic() >= self._retry_at.get(
+            context, 0.0
+        )
+
     async def router_for(self, context: str, *, refresh: bool = False) -> Router:
         """Return the router view for a context, resolving its keys once.
+
+        Keys that could not be read are retried every
+        :data:`SECRET_RETRY_INTERVAL` seconds until they all resolve.
 
         Args:
             context: Context name; unknown names fall back to the default.
@@ -497,11 +537,15 @@ class Proxy:
 
         if refresh:
             self._resolved.discard(target)
-        if target not in self._resolved:
+            self._retry_at.pop(target, None)
+        if self._needs_resolution(target):
             async with self._lock(target):
-                if target not in self._resolved:
+                if self._needs_resolution(target):
                     await self._resolve_view_secrets(view, target, refresh=refresh)
-                    self._resolved.add(target)
+                    if self._view_failures[target]:
+                        self._retry_at[target] = time.monotonic() + SECRET_RETRY_INTERVAL
+                    else:
+                        self._resolved.add(target)
 
         if not any(backend.enabled for backend in view.backends.values()):
             raise NoBackendsForContextError(
@@ -978,7 +1022,7 @@ class Proxy:
             ctx.model = model
             try:
                 response = await self.transport.complete(
-                    backend.base_url, backend.api_key, ctx.body, headers=backend.headers
+                    backend.base_url, backend.api_key, ctx.body, **_call_options(backend)
                 )
             except (httpx.HTTPError, ValueError) as exc:
                 failure = BackendFailedError(backend.name, exc)
@@ -1036,7 +1080,7 @@ class Proxy:
             payload["model"] = router.resolve_model(backend, request.model)
             try:
                 response = await self.transport.embed(
-                    backend.base_url, backend.api_key, payload, headers=backend.headers
+                    backend.base_url, backend.api_key, payload, **_call_options(backend)
                 )
             except (httpx.HTTPError, ValueError) as exc:
                 attempts.append(BackendFailedError(backend.name, exc))
@@ -1078,7 +1122,7 @@ class Proxy:
         for backend, model in candidates:
             ctx.model = model
             stream = self.transport.stream(
-                backend.base_url, backend.api_key, ctx.body, headers=backend.headers
+                backend.base_url, backend.api_key, ctx.body, **_call_options(backend)
             )
             try:
                 first = await stream.__anext__()
@@ -1242,6 +1286,26 @@ class Proxy:
         from .config import proxy_from_env
 
         return proxy_from_env(**overrides)
+
+
+def _call_options(backend: Backend) -> dict[str, Any]:
+    """Collect a backend's per-request transport options.
+
+    Options left at their defaults are omitted, so custom transports written
+    before these options existed keep working.
+
+    Args:
+        backend: Backend about to be called.
+
+    Returns:
+        Keyword arguments for the transport methods.
+    """
+    options: dict[str, Any] = {"headers": backend.headers}
+    if backend.timeout:
+        options["timeout"] = backend.timeout
+    if backend.cold_start_timeout:
+        options["cold_start_timeout"] = backend.cold_start_timeout
+    return options
 
 
 def _http_error(error: MargError) -> HTTPException:
