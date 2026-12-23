@@ -462,8 +462,8 @@ marg init-worker my-proxy --name my-proxy
 
 `init-worker` writes a Cloudflare Python Worker project pinned to this marg
 release (entrypoint, `wrangler.toml`, `pyproject.toml`, `package.json`,
-`DEPLOY.md`). It reads provider keys from your own webenv vault
-(`webenv init-worker`), in a vault context named after the Worker.
+`DEPLOY.md`). It reads provider keys from your own edgevault vault
+(`edgevault init-worker`), in a vault context named after the Worker.
 
 To use marg as a library in another project:
 

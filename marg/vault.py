@@ -7,7 +7,7 @@ thing an app stores locally is the two vault credentials themselves
 (``VAULT_URL`` / ``VAULT_TOKEN``).
 
 This module is a small async client for that HTTP API. It deliberately does
-not depend on the ``webenv`` package (which is not on PyPI), so marg can
+not depend on the ``edgevault`` package (which is not on PyPI), so marg can
 be published and bundled for Cloudflare Python Workers without pulling a
 private dependency.
 

@@ -33,7 +33,7 @@ MARG_VAULT_CONTEXT = "{name}"
 # ALLOWED_ORIGINS = "*"
 
 # Secrets: set each with `npx wrangler secret put <NAME>`, never in [vars].
-#   VAULT_URL        URL of your own webenv vault (scaffold one: `webenv init-worker`)
+#   VAULT_URL        URL of your own edgevault vault (scaffold one: `edgevault init-worker`)
 #   VAULT_TOKEN      bearer token for that vault
 #   MARG_BACKENDS    JSON map of upstream providers, for example
 #     {{"openai":{{"base_url":"https://api.openai.com/v1","api_key_secret":"KEY_OPENAI","models":["gpt-4o-mini"]}}}}
@@ -73,7 +73,7 @@ DEPLOY_MD = """# Deploying your own marg proxy ({name})
 This Worker is yours alone: its own Cloudflare account, name, secrets and
 vault context. It runs marg {version} from {repo}.
 
-1. Have a webenv vault of your own (`webenv init-worker`) and add a context
+1. Have a edgevault vault of your own (`edgevault init-worker`) and add a context
    CSV named `{name}.secrets.csv` with your provider keys, e.g. `KEY_OPENAI`.
 2. Install tooling: `uv sync` and `npm install` (pywrangler needs uv 0.13.4 or newer;
    run `uv self update` if `uv --version` is older)
